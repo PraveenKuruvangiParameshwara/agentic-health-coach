@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyOura — Health Intelligence Platform</title>
+<style>
+  /* ── RESET & BASE ─────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:       #0d0f14;
+    --card:     #141820;
+    --border:   #1e2130;
+    --teal:     #5bbfb5;
+    --blue:     #4a90d9;
+    --amber:    #c8953a;
+    --red:      #c0544a;
+    --white:    #e0e4ef;
+    --muted:    #8892aa;
+    --purple:   #8a7cd8;
+    --green:    #4caf7d;
+  }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--white); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+  /* ── SLIDE CONTAINER ──────────────────────────── */
+  .deck { width: 100vw; height: 100vh; position: relative; }
+  .slide {
+    position: absolute; inset: 0;
+    display: none; flex-direction: column;
+    padding: 48px 60px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .slide.active { display: flex; }
+
+  /* ── NAV ──────────────────────────────────────── */
+  .nav {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 16px; z-index: 100;
+    background: rgba(20,24,32,0.92); border: 1px solid var(--border);
+    border-radius: 40px; padding: 10px 20px;
+    backdrop-filter: blur(8px);
+  }
+  .nav button {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 50%; width: 34px; height: 34px; cursor: pointer; font-size: 14px;
+    transition: all .2s;
+  }
+  .nav button:hover { border-color: var(--teal); color: var(--teal); }
+  .nav .counter { font-size: 12px; color: var(--muted); min-width: 56px; text-align: center; letter-spacing: .08em; }
+  .progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: var(--teal); transition: width .3s; z-index: 200; }
+
+  /* ── TYPOGRAPHY ───────────────────────────────── */
+  .slide-num { font-size: 11px; color: var(--muted); letter-spacing: .15em; text-transform: uppercase; margin-bottom: 6px; }
+  h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.1; color: var(--white); }
+  h2 { font-size: 1.7rem; font-weight: 700; color: var(--white); margin-bottom: 4px; }
+  h3 { font-size: 1.15rem; font-weight: 600; color: var(--white); margin-bottom: 6px; }
+  .subtitle { font-size: 1rem; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+  .section-label {
+    font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--teal); margin-bottom: 14px;
+  }
+  p { font-size: .88rem; color: var(--muted); line-height: 1.65; }
+
+  /* ── CARDS ────────────────────────────────────── */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px 20px;
+  }
+  .card-accent { border-left: 3px solid var(--teal); }
+  .card-blue   { border-left: 3px solid var(--blue); }
+  .card-amber  { border-left: 3px solid var(--amber); }
+  .card-purple { border-left: 3px solid var(--purple); }
+  .card-green  { border-left: 3px solid var(--green); }
+  .card-red    { border-left: 3px solid var(--red); }
+
+  /* ── GRID HELPERS ─────────────────────────────── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+  .col-60-40 { display: grid; grid-template-columns: 60% 40%; gap: 20px; }
+  .col-40-60 { display: grid; grid-template-columns: 40% 60%; gap: 20px; }
+
+  /* ── BULLET LIST ──────────────────────────────── */
+  ul.bullets { list-style: none; padding: 0; }
+  ul.bullets li {
+    font-size: .82rem; color: var(--muted); padding: 5px 0 5px 18px;
+    position: relative; line-height: 1.5;
+  }
+  ul.bullets li::before { content: "▸"; position: absolute; left: 0; color: var(--teal); font-size: .7rem; top: 6px; }
+  ul.bullets li strong { color: var(--white); }
+
+  /* ── TAGS ─────────────────────────────────────── */
+  .tag {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 20px; margin: 2px 3px 2px 0;
+  }
+  .tag-teal   { background: rgba(91,191,181,.15); color: var(--teal); border: 1px solid rgba(91,191,181,.3); }
+  .tag-blue   { background: rgba(74,144,217,.15);  color: var(--blue);  border: 1px solid rgba(74,144,217,.3); }
+  .tag-amber  { background: rgba(200,149,58,.15);  color: var(--amber); border: 1px solid rgba(200,149,58,.3); }
+  .tag-purple { background: rgba(138,124,216,.15); color: var(--purple);border: 1px solid rgba(138,124,216,.3); }
+  .tag-green  { background: rgba(76,175,125,.15);  color: var(--green); border: 1px solid rgba(76,175,125,.3); }
+  .tag-red    { background: rgba(192,84,74,.15);   color: var(--red);   border: 1px solid rgba(192,84,74,.3); }
+
+  /* ── METRIC ───────────────────────────────────── */
+  .metric { text-align: center; padding: 14px 10px; }
+  .metric .num { font-size: 2rem; font-weight: 700; color: var(--teal); }
+  .metric .lbl { font-size: .7rem; color: var(--muted); margin-top: 4px; letter-spacing: .08em; text-transform: uppercase; }
+
+  /* ── ARCH FLOW ────────────────────────────────── */
+  .flow-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .flow-box {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 13px;
+    font-size: .72rem; color: var(--white); font-weight: 500; white-space: nowrap;
+  }
+  .flow-arrow { color: var(--muted); font-size: 14px; flex-shrink: 0; }
+
+  /* ── TABLE ────────────────────────────────────── */
+  table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+  th { font-size: .65rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+  td { padding: 8px 12px; border-bottom: 1px solid rgba(30,33,48,.6); color: var(--muted); vertical-align: top; }
+  td:first-child { color: var(--white); font-weight: 500; }
+  tr:last-child td { border-bottom: none; }
+
+  /* ── DIVIDER ──────────────────────────────────── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+  /* ── CODE ─────────────────────────────────────── */
+  code {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: .75rem; background: rgba(91,191,181,.08);
+    border: 1px solid rgba(91,191,181,.2); color: var(--teal);
+    padding: 1px 6px; border-radius: 4px;
+  }
+
+  /* ── TITLE SLIDE ──────────────────────────────── */
+  .title-slide { justify-content: center; align-items: flex-start; }
+  .title-eyebrow { font-size: .75rem; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; color: var(--teal); margin-bottom: 18px; }
+  .title-tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .title-meta { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border); font-size: .8rem; color: var(--muted); display: flex; gap: 32px; }
+
+  /* ── LAYER BADGE ──────────────────────────────── */
+  .layer { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; }
+  .layer-icon { font-size: 1.2rem; min-width: 28px; margin-top: 2px; }
+  .layer-content h4 { font-size: .85rem; font-weight: 600; color: var(--white); margin-bottom: 3px; }
+  .layer-content p  { font-size: .76rem; color: var(--muted); line-height: 1.5; }
+
+  /* ── SECTION DIVIDER SLIDE ────────────────────── */
+  .section-slide { justify-content: center; align-items: center; text-align: center; }
+  .section-slide .big-icon { font-size: 3.5rem; margin-bottom: 16px; }
+  .section-slide h2 { font-size: 2.2rem; }
+
+  /* ── ARCH DIAGRAM BOX ─────────────────────────── */
+  .arch-box {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px;
+    font-size: .74rem; text-align: center;
+  }
+  .arch-box .arch-label { font-size: .6rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .arch-box .arch-name  { font-size: .84rem; font-weight: 600; color: var(--white); }
+  .arch-box .arch-sub   { font-size: .67rem; color: var(--muted); margin-top: 3px; }
+  .arch-teal  { border-color: var(--teal);   }
+  .arch-blue  { border-color: var(--blue);   }
+  .arch-amber { border-color: var(--amber);  }
+  .arch-purple{ border-color: var(--purple); }
+  .arch-green { border-color: var(--green);  }
+
+  /* ── AGENT CARD ───────────────────────────────── */
+  .agent-card { border-radius: 12px; padding: 14px 16px; }
+
+  /* ── PILL ROW ─────────────────────────────────── */
+  .pill-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+  .pill {
+    font-size: .7rem; color: var(--muted); background: var(--card);
+    border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px;
+  }
+
+  /* ── KEYBOARD NAV hint ────────────────────────── */
+  .key-hint { position: fixed; top: 18px; right: 24px; font-size: .65rem; color: rgba(136,146,170,.4); letter-spacing: .08em; }
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="prog"></div>
+<div class="key-hint">← → Arrow keys to navigate</div>
+
+<div class="deck" id="deck">
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 01 — TITLE
+══════════════════════════════════════════════════════════ -->
+<div class="slide active title-slide">
+  <div class="title-eyebrow">Technical & Executive Briefing</div>
+  <h1 style="font-size:3.4rem">MyOura<br><span style="color:var(--teal)">Health Intelligence</span><br>Platform</h1>
+  <p class="subtitle" style="max-width:620px;font-size:1rem;margin-top:14px">
+    An AI-powered personal health companion that transforms Oura Ring biometric data
+    into longitudinal, science-grounded, and actionable health insights — at scale.
+  </p>
+  <div class="title-tag-row">
+    <span class="tag tag-teal">LangGraph Multi-Agent</span>
+    <span class="tag tag-blue">RAG + Vector Search</span>
+    <span class="tag tag-amber">Databricks</span>
+    <span class="tag tag-purple">FastAPI</span>
+    <span class="tag tag-green">Deep Learning</span>
+    <span class="tag tag-red">A/B Evaluation</span>
+  </div>
+  <div class="title-meta">
+    <span>Audience: AI Engineers &amp; Director</span>
+    <span>Domain: Personalized Health AI</span>
+    <span>Stack: Python · PyTorch · LangChain · Databricks</span>
+    <span>Tests: 310 passing</span>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 02 — AGENDA
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">02 / 18</div>
+  <h2>Agenda</h2>
+  <p class="subtitle" style="margin-bottom:22px">What we cover in this briefing</p>
+  <div class="grid-3" style="margin-top:8px">
+    <div class="card card-accent">
+      <div class="section-label">01 — Business</div>
+      <ul class="bullets">
+        <li>Problem &amp; Opportunity</li>
+        <li>Product Vision</li>
+        <li>Key Value Propositions</li>
+      </ul>
+    </div>
+    <div class="card card-blue">
+      <div class="section-label">02 — Architecture</div>
+      <ul class="bullets">
+        <li>System Design Overview</li>
+        <li>Data &amp; Storage Layer</li>
+        <li>ML &amp; Deep Learning</li>
+        <li>GenAI &amp; Agent Design</li>
+        <li>API &amp; Frontend Layer</li>
+      </ul>
+    </div>
+    <div class="card card-purple">
+      <div class="section-label">03 — Engineering</div>
+      <ul class="bullets">
+        <li>Full Tool Stack</li>
+        <li>Evaluation Framework</li>
+        <li>Testing (310 tests)</li>
+        <li>Deployment Strategy</li>
+        <li>Roadmap</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 03 — PROBLEM & OPPORTUNITY
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">03 / 18</div>
+  <h2>Problem &amp; Opportunity</h2>
+  <p class="subtitle" style="margin-bottom:20px">Why generic health apps fail and what MyOura solves</p>
+  <div class="col-60-40" style="align-items:start">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-red">
+        <h3 style="color:var(--red);font-size:.95rem">❌ What Today's Health Apps Get Wrong</h3>
+        <ul class="bullets" style="margin-top:8px">
+          <li><strong>Generic insights:</strong> "You slept 7.5 hours" — with no context or action</li>
+          <li><strong>Snapshot-only:</strong> No longitudinal modelling; yesterday's data is ignored</li>
+          <li><strong>No personalization engine:</strong> Same advice for a 25-year-old athlete and a 55-year-old executive</li>
+          <li><strong>Hallucination risk:</strong> LLMs inventing health numbers without grounding in actual ring data</li>
+          <li><strong>Siloed signals:</strong> Sleep, HRV, and activity are not correlated for insight</li>
+        </ul>
+      </div>
+      <div class="card card-accent">
+        <h3 style="color:var(--teal);font-size:.95rem">✅ What MyOura Delivers</h3>
+        <ul class="bullets" style="margin-top:8px">
+          <li><strong>Longitudinal state:</strong> 30-day rolling baselines, EMA trends, and debt models</li>
+          <li><strong>RAG-grounded LLM:</strong> AI responses anchored to science + user's real data</li>
+          <li><strong>Multi-agent specialization:</strong> Sleep, Activity, Stress, and General Coach agents</li>
+          <li><strong>5-dimension ranking:</strong> Interventions ranked by HRV, sleep, goal, readiness, effort</li>
+          <li><strong>Causal evaluation:</strong> A/B testing and shadow testing to measure actual impact</li>
+        </ul>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <div class="section-label">Market Signal</div>
+        <div class="metric"><div class="num">$659B</div><div class="lbl">Global Digital Health Market 2025</div></div>
+      </div>
+      <div class="card">
+        <div class="metric"><div class="num">3M+</div><div class="lbl">Oura Ring Active Users (growing)</div></div>
+      </div>
+      <div class="card">
+        <div class="metric"><div class="num">7×</div><div class="lbl">Better outcomes with longitudinal personalization vs generic advice</div></div>
+      </div>
+      <div class="card card-amber">
+        <div class="section-label">Core Thesis</div>
+        <p style="font-size:.8rem">The Oura Ring generates rich, continuous biometric data.
+        The missing layer is an <strong style="color:var(--white)">AI personalization engine</strong>
+        that converts raw signals into longitudinal, actionable intelligence.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 04 — PRODUCT OVERVIEW
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">04 / 18</div>
+  <h2>Product Overview</h2>
+  <p class="subtitle" style="margin-bottom:20px">Five user-facing surfaces backed by a unified AI engine</p>
+  <div class="grid-3" style="gap:12px">
+    <div class="card card-accent">
+      <div class="section-label">📊 Health Dashboard</div>
+      <h3>Streamlit UI</h3>
+      <ul class="bullets">
+        <li>Readiness, Sleep, HRV, Activity, Stress daily scores</li>
+        <li>30-day trend charts with Plotly</li>
+        <li>Per-user seed data (user_001 – user_005)</li>
+        <li>Sleep stage donut (Deep / REM / Light / Awake)</li>
+        <li>Activity zone breakdown</li>
+      </ul>
+    </div>
+    <div class="card card-blue">
+      <div class="section-label">🤖 AI Health Coach</div>
+      <h3>Chat Interface</h3>
+      <ul class="bullets">
+        <li>LangGraph multi-agent chatbot</li>
+        <li>Routes to: Sleep / Activity / Stress / General agent</li>
+        <li>ReAct tool-calling loop (up to 10 iterations)</li>
+        <li>RAG-grounded responses — cannot fabricate data</li>
+        <li>Streaming responses with context memory</li>
+      </ul>
+    </div>
+    <div class="card card-purple">
+      <div class="section-label">💡 Personalized Insights</div>
+      <h3>AI Insights Engine</h3>
+      <ul class="bullets">
+        <li>Retrieve-then-rank intervention catalog (15 items)</li>
+        <li>5-dimension scoring: HRV · Sleep · Goal · Readiness · Effort</li>
+        <li>Insight reranker by user state urgency</li>
+        <li>Category filtering (sleep, activity, stress, recovery, metabolic)</li>
+        <li>Confidence-scored outputs</li>
+      </ul>
+    </div>
+    <div class="card card-amber">
+      <div class="section-label">⚗️ Evaluation Suite</div>
+      <h3>Experiment Platform</h3>
+      <ul class="bullets">
+        <li>Shadow testing: Production vs Challenger model</li>
+        <li>LLM-as-Judge rubric (Faithfulness · Personalization · Tone)</li>
+        <li>A/B experiment manager with Cohen's d, 95% CI</li>
+        <li>Propensity score matching for observational analysis</li>
+        <li>Uplift modeling by user segment</li>
+      </ul>
+    </div>
+    <div class="card card-green">
+      <div class="section-label">🔌 REST API</div>
+      <h3>FastAPI Backend</h3>
+      <ul class="bullets">
+        <li>Endpoints: /users · /sleep · /hrv · /activity · /insights · /chat</li>
+        <li>Pydantic v2 schemas with full validation</li>
+        <li>CORS, lifespan events, Swagger UI at /docs</li>
+        <li>Databricks MCP connector for production data</li>
+        <li>Prometheus metrics on port 9090</li>
+      </ul>
+    </div>
+    <div class="card card-red">
+      <div class="section-label">📈 ML Models</div>
+      <h3>Classical + DL Models</h3>
+      <ul class="bullets">
+        <li>Sleep stage LSTM classifier (Bidirectional + Attention)</li>
+        <li>HRV Forecaster (Transformer, 7-day horizon)</li>
+        <li>Readiness DNN (15-feature, BatchNorm)</li>
+        <li>GBM sleep quality predictor</li>
+        <li>Isolation Forest anomaly detector</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 05 — SYSTEM ARCHITECTURE OVERVIEW
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">05 / 18</div>
+  <h2>System Architecture Overview</h2>
+  <p class="subtitle" style="margin-bottom:16px">Six-layer architecture from raw ring data to personalized AI response</p>
+
+  <!-- Layer diagram -->
+  <div style="display:flex;flex-direction:column;gap:9px">
+
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="min-width:130px;font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right">DATA INGESTION</div>
+      <div style="flex:1;background:rgba(91,191,181,.07);border:1px solid rgba(91,191,181,.25);border-radius:10px;padding:10px 16px;display:flex;gap:10px;flex-wrap:wrap">
+        <span class="flow-box">Oura Ring API</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-box">Parquet Sample Files</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-box">Databricks Unity Catalog</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-box">sleep · hrv · activity · readiness · stress tables</span>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="min-width:130px;font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right">FEATURE PIPELINE</div>
+      <div style="flex:1;background:rgba(74,144,217,.07);border:1px solid rgba(74,144,217,.25);border-radius:10px;padding:10px 16px;display:flex;gap:10px;flex-wrap:wrap">
+        <span class="flow-box">HealthFeatureEngineer</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-box">EMA · Sleep Debt · HRV Trend</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-box">UserRepresentationModel</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-box">20-dim State Embedding</span>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="min-width:130px;font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right">ML MODELS</div>
+      <div style="flex:1;background:rgba(138,124,216,.07);border:1px solid rgba(138,124,216,.25);border-radius:10px;padding:10px 16px;display:flex;gap:10px;flex-wrap:wrap">
+        <span class="flow-box">LSTM Sleep Classifier</span>
+        <span class="flow-box">Transformer HRV Forecaster</span>
+        <span class="flow-box">Readiness DNN</span>
+        <span class="flow-box">GBM Sleep Predictor</span>
+        <span class="flow-box">Isolation Forest</span>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="min-width:130px;font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right">RANKING ENGINE</div>
+      <div style="flex:1;background:rgba(200,149,58,.07);border:1px solid rgba(200,149,58,.25);border-radius:10px;padding:10px 16px;display:flex;gap:10px;flex-wrap:wrap">
+        <span class="flow-box">Retrieve Candidates</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-box">5-Dim Score (HRV·Sleep·Goal·Readiness·Effort)</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-box">Reranker</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-box">Top-K Interventions</span>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="min-width:130px;font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right">GEN AI LAYER</div>
+      <div style="flex:1;background:rgba(91,191,181,.07);border:1px solid rgba(91,191,181,.25);border-radius:10px;padding:10px 16px;display:flex;gap:10px;flex-wrap:wrap">
+        <span class="flow-box">RAG Engine (ChromaDB)</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-box">Grounded Context</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-box">LangGraph Agents</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-box">GPT-4o / Claude</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-box">Personalized Insight</span>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="min-width:130px;font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right">SERVING LAYER</div>
+      <div style="flex:1;background:rgba(76,175,125,.07);border:1px solid rgba(76,175,125,.25);border-radius:10px;padding:10px 16px;display:flex;gap:10px;flex-wrap:wrap">
+        <span class="flow-box">FastAPI (port 8000)</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-box">Streamlit Dashboard (port 8501)</span>
+        <span class="flow-box">REST Clients</span>
+        <span class="flow-box">Evaluation Dashboard</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px;padding:10px 16px">
+    <p style="font-size:.75rem"><strong style="color:var(--white)">Design Principle:</strong>
+    The LLM is the <em>last mile</em>, not the first. Every response is grounded by the ranking engine's output and RAG context before reaching the model — preventing hallucination and ensuring factual accuracy over user data.</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 06 — FULL TOOL STACK
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">06 / 18</div>
+  <h2>Complete Tool Stack</h2>
+  <p class="subtitle" style="margin-bottom:14px">Every library and service used — categorized by system role</p>
+  <div class="grid-3" style="gap:10px;font-size:.78rem">
+
+    <div class="card card-accent">
+      <div class="section-label">🧠 GenAI &amp; Agents</div>
+      <table style="font-size:.72rem">
+        <tr><td>LangGraph</td><td style="color:var(--teal)">Multi-agent StateGraph orchestration</td></tr>
+        <tr><td>LangChain</td><td>Tool binding, chains, prompts, memory</td></tr>
+        <tr><td>langchain-openai</td><td>ChatOpenAI, OpenAIEmbeddings</td></tr>
+        <tr><td>langchain-anthropic</td><td>Claude model integration</td></tr>
+        <tr><td>langchain-community</td><td>Chroma vector store connector</td></tr>
+        <tr><td>pyautogen</td><td>AutoGen multi-agent conversations</td></tr>
+        <tr><td>OpenAI SDK</td><td>GPT-4o primary LLM</td></tr>
+        <tr><td>Anthropic SDK</td><td>Claude fallback / specialist model</td></tr>
+        <tr><td>LangSmith</td><td>Tracing, evaluation, observability</td></tr>
+      </table>
+    </div>
+
+    <div class="card card-blue">
+      <div class="section-label">🔢 ML &amp; Deep Learning</div>
+      <table style="font-size:.72rem">
+        <tr><td>PyTorch</td><td style="color:var(--blue)">LSTM, Transformer, DNN models</td></tr>
+        <tr><td>torchvision</td><td>Vision utilities (future feature)</td></tr>
+        <tr><td>scikit-learn</td><td>GBM, Isolation Forest, KNN, StandardScaler</td></tr>
+        <tr><td>XGBoost</td><td>Gradient boosted health predictions</td></tr>
+        <tr><td>LightGBM</td><td>Fast tree-based sleep scoring</td></tr>
+        <tr><td>transformers (HF)</td><td>Pre-trained model access</td></tr>
+        <tr><td>sentence-transformers</td><td>Semantic similarity embeddings</td></tr>
+        <tr><td>statsmodels</td><td>Time-series, regression analysis</td></tr>
+        <tr><td>imbalanced-learn</td><td>SMOTE for class-imbalanced data</td></tr>
+      </table>
+    </div>
+
+    <div class="card card-purple">
+      <div class="section-label">📦 Data &amp; Storage</div>
+      <table style="font-size:.72rem">
+        <tr><td>Databricks SDK</td><td style="color:var(--purple)">Workspace client, job management</td></tr>
+        <tr><td>databricks-connect</td><td>Remote Spark execution</td></tr>
+        <tr><td>databricks-sql</td><td>SQL connector, cursor API</td></tr>
+        <tr><td>ChromaDB</td><td>Local vector store (RAG retrieval)</td></tr>
+        <tr><td>FAISS</td><td>CPU vector similarity search</td></tr>
+        <tr><td>Pandas</td><td>DataFrames, time-series manipulation</td></tr>
+        <tr><td>NumPy</td><td>Numerical computing</td></tr>
+        <tr><td>PyArrow / Parquet</td><td>Columnar data format for sample data</td></tr>
+        <tr><td>Redis</td><td>Session caching, rate limiting</td></tr>
+      </table>
+    </div>
+
+    <div class="card card-amber">
+      <div class="section-label">🌐 API &amp; Serving</div>
+      <table style="font-size:.72rem">
+        <tr><td>FastAPI</td><td style="color:var(--amber)">REST API framework (async)</td></tr>
+        <tr><td>Uvicorn</td><td>ASGI server with hot reload</td></tr>
+        <tr><td>Pydantic v2</td><td>Schema validation, settings management</td></tr>
+        <tr><td>pydantic-settings</td><td>Environment-based config</td></tr>
+        <tr><td>python-multipart</td><td>File upload support</td></tr>
+        <tr><td>httpx</td><td>Async HTTP client for external APIs</td></tr>
+        <tr><td>Streamlit</td><td>Dashboard frontend</td></tr>
+        <tr><td>Plotly</td><td>Interactive health charts</td></tr>
+        <tr><td>Altair</td><td>Declarative statistical charts</td></tr>
+      </table>
+    </div>
+
+    <div class="card card-green">
+      <div class="section-label">⚗️ Science &amp; Evaluation</div>
+      <table style="font-size:.72rem">
+        <tr><td>SciPy</td><td style="color:var(--green)">t-tests, Pearson r, statistical power</td></tr>
+        <tr><td>tiktoken</td><td>Token counting for prompt management</td></tr>
+        <tr><td>pypdf / unstructured</td><td>Health PDF knowledge ingestion</td></tr>
+        <tr><td>pytest</td><td>310 tests across 10 test modules</td></tr>
+        <tr><td>loguru</td><td>Structured logging across all modules</td></tr>
+        <tr><td>joblib</td><td>Model serialization / parallelism</td></tr>
+        <tr><td>AWS Bedrock SDK</td><td>Claude via AWS for enterprise deployment</td></tr>
+        <tr><td>PostHog</td><td>Product analytics, funnel tracking</td></tr>
+        <tr><td>Prometheus</td><td>Metrics collection (port 9090)</td></tr>
+      </table>
+    </div>
+
+    <div class="card card-red">
+      <div class="section-label">⚙️ Infrastructure &amp; Config</div>
+      <table style="font-size:.72rem">
+        <tr><td>uv</td><td style="color:var(--red)">Fast Python package manager</td></tr>
+        <tr><td>pyproject.toml</td><td>Project metadata and tool config</td></tr>
+        <tr><td>python-dotenv</td><td>.env-based secrets management</td></tr>
+        <tr><td>Python 3.10</td><td>Runtime (async-first)</td></tr>
+        <tr><td>Docker</td><td>Containerization for deployment</td></tr>
+        <tr><td>GitHub Actions</td><td>CI/CD pipeline</td></tr>
+        <tr><td>AWS S3</td><td>Model artifact storage</td></tr>
+        <tr><td>uvloop</td><td>Fast async event loop (uvicorn[standard])</td></tr>
+        <tr><td>watchfiles</td><td>Hot reload in development</td></tr>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 07 — DATA LAYER
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">07 / 18</div>
+  <h2>Data Layer — Databricks &amp; Feature Engineering</h2>
+  <p class="subtitle" style="margin-bottom:16px">How raw ring data becomes ML-ready longitudinal features</p>
+  <div class="col-60-40" style="gap:16px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:12px">
+
+      <div class="card card-accent">
+        <div class="section-label">Databricks Unity Catalog Schema</div>
+        <div class="grid-2" style="gap:8px;margin-top:6px">
+          <div style="background:rgba(0,0,0,.2);border-radius:8px;padding:9px 12px">
+            <div style="font-size:.65rem;color:var(--teal);font-weight:700;margin-bottom:4px">myoura.health_data</div>
+            <ul class="bullets">
+              <li><code>user_profiles</code> — demographics, goals, chronotype</li>
+              <li><code>sleep_records</code> — stages, efficiency, debt</li>
+              <li><code>hrv_records</code> — RMSSD, SDNN, baseline</li>
+              <li><code>activity_records</code> — steps, calories, MET</li>
+              <li><code>readiness_records</code> — composite score, RHR</li>
+              <li><code>stress_records</code> — stress score, mindful min</li>
+              <li><code>health_insights</code> — AI-generated, stored outputs</li>
+            </ul>
+          </div>
+          <div style="background:rgba(0,0,0,.2);border-radius:8px;padding:9px 12px">
+            <div style="font-size:.65rem;color:var(--blue);font-weight:700;margin-bottom:4px">SQL Query Pattern</div>
+            <ul class="bullets">
+              <li>Window functions for rolling 7d / 30d averages</li>
+              <li>Multi-join across all 6 tables per user</li>
+              <li>Parameterized queries (SQL injection safe)</li>
+              <li>Cursor-based result streaming</li>
+              <li>Parquet sample data for dev/test</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-blue">
+        <div class="section-label">HealthFeatureEngineer — Feature Groups</div>
+        <table style="margin-top:6px">
+          <tr><th>Group</th><th>Key Features</th><th>Method</th></tr>
+          <tr><td>Sleep</td><td>EMA score, 7d debt, deep/REM avg, consistency</td><td>EMA α=0.3, cumulative deficit</td></tr>
+          <tr><td>HRV</td><td>30d baseline, 7d avg, % change, trend label</td><td>tail(7) vs mean(30)</td></tr>
+          <tr><td>Activity</td><td>avg steps 7d, active cal, workout days</td><td>recent.tail(7).mean()</td></tr>
+          <tr><td>Readiness</td><td>readiness EMA, resting HR baseline</td><td>ewm(span=7).mean()</td></tr>
+          <tr><td>Stress</td><td>avg stress 7d, mindful minutes avg</td><td>tail(7).mean()</td></tr>
+          <tr><td>Profile</td><td>age, BMI, chronotype, primary goal</td><td>DOB → age calc</td></tr>
+          <tr><td>Derived</td><td>recovery_composite, high_stress_flag, activity_normalized</td><td>Weighted combination</td></tr>
+        </table>
+      </div>
+
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-purple">
+        <div class="section-label">UserRepresentationModel — 4-Layer State</div>
+        <div class="layer">
+          <div class="layer-icon">🔴</div>
+          <div class="layer-content">
+            <h4>Physiological Layer</h4>
+            <p>Sleep debt, HRV baseline/trend, readiness EMA, RHR, temperature trend — updated nightly</p>
+          </div>
+        </div>
+        <div class="layer">
+          <div class="layer-icon">🟡</div>
+          <div class="layer-content">
+            <h4>Behavioral Layer</h4>
+            <p>Steps, active calories, workout frequency, bedtime hour, mindful minutes — updated per interaction</p>
+          </div>
+        </div>
+        <div class="layer">
+          <div class="layer-icon">🟢</div>
+          <div class="layer-content">
+            <h4>Goal Layer</h4>
+            <p>Primary goal, secondary goals, health conditions, medications, must-not-show topics</p>
+          </div>
+        </div>
+        <div class="layer">
+          <div class="layer-icon">🔵</div>
+          <div class="layer-content">
+            <h4>Identity Layer</h4>
+            <p>Age, sex, chronotype, BMI, life phase — slow-changing signals</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-green">
+        <div class="section-label">20-Dim State Embedding</div>
+        <p style="font-size:.75rem">Normalized feature vector used for cosine similarity search across users — enables collaborative filtering ("users like you respond well to…")</p>
+        <div class="pill-row" style="margin-top:8px">
+          <span class="pill">sleep_ema/100</span>
+          <span class="pill">sleep_debt/14</span>
+          <span class="pill">hrv_pct_change</span>
+          <span class="pill">readiness/100</span>
+          <span class="pill">steps/15000</span>
+          <span class="pill">goal one-hot ×4</span>
+          <span class="pill">age/80</span>
+          <span class="pill">sex binary</span>
+          <span class="pill">chronotype ×2</span>
+          <span class="pill">BMI normalized</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 08 — ML MODELS
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">08 / 18</div>
+  <h2>Machine Learning Models</h2>
+  <p class="subtitle" style="margin-bottom:16px">Classical ML and deep learning models for health scoring and prediction</p>
+  <div class="grid-2" style="gap:14px">
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-accent">
+        <div class="section-label">🧠 SleepStageLSTM — Deep Learning</div>
+        <ul class="bullets">
+          <li><strong>Architecture:</strong> Bidirectional LSTM → Multi-head Attention → Classifier MLP</li>
+          <li><strong>Input:</strong> <code>(batch, seq=12, features=5)</code> — HR, HRV, motion, temp, SpO2</li>
+          <li><strong>Output:</strong> 4-class sleep stage (Awake / Light / Deep / REM)</li>
+          <li><strong>Training:</strong> AdamW + CosineAnnealing LR scheduler, gradient clipping at 1.0</li>
+          <li><strong>Personalization:</strong> Fine-tuning support — freeze all layers except classifier head</li>
+          <li><strong>Synthetic data:</strong> Stage-conditional HR/HRV signal generator for training</li>
+        </ul>
+      </div>
+
+      <div class="card card-blue">
+        <div class="section-label">📈 HRVForecaster — Transformer</div>
+        <ul class="bullets">
+          <li><strong>Architecture:</strong> Linear projection → TransformerEncoder → Linear output</li>
+          <li><strong>Input:</strong> <code>(batch, seq=30, features=8)</code> — 30 days of multi-modal health data</li>
+          <li><strong>Output:</strong> <code>(batch, 7)</code> — 7-day HRV forecast in ms</li>
+          <li><strong>Params:</strong> d_model=64, nhead=4, num_layers=3, dropout=0.1</li>
+          <li><strong>Prediction:</strong> Date-stamped forecast with trend label (improving / declining)</li>
+          <li><strong>Use case:</strong> "Your HRV will likely drop mid-week — adjust training load now"</li>
+        </ul>
+      </div>
+
+      <div class="card card-purple">
+        <div class="section-label">🎯 ReadinessDNN — Scoring Network</div>
+        <ul class="bullets">
+          <li><strong>Architecture:</strong> 15→128 (BN→ReLU→Drop) → 64 (BN→ReLU→Drop) → 32→1 (Sigmoid×100)</li>
+          <li><strong>Input:</strong> 15 physiological features normalized to baseline</li>
+          <li><strong>Output:</strong> Readiness score 0–100 (Sigmoid gate ensures bounded output)</li>
+          <li><strong>Inference:</strong> Starts in <code>eval()</code> mode — BatchNorm uses running statistics</li>
+          <li><strong>Dropout:</strong> Configurable (default 0.3) for uncertainty estimation</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-amber">
+        <div class="section-label">🌲 SleepQualityPredictor — GBM</div>
+        <ul class="bullets">
+          <li><strong>Model:</strong> GradientBoostingRegressor (200 trees, max_depth=4, lr=0.05)</li>
+          <li><strong>Features (13):</strong> HRV, RHR, active calories, steps, stress score, temperature delta, previous sleep score, sleep debt 7d, workout intensity, mindful minutes, bedtime hour, caffeine, alcohol</li>
+          <li><strong>Target:</strong> Next-day sleep score (0-100)</li>
+          <li><strong>Engineered:</strong> Bedtime deviation, HRV % from 30d rolling baseline, activity load ratio</li>
+          <li><strong>Output:</strong> Score + confidence (0.78) + top-3 feature importances</li>
+        </ul>
+      </div>
+
+      <div class="card card-green">
+        <div class="section-label">🚨 HealthAnomalyDetector — Isolation Forest</div>
+        <ul class="bullets">
+          <li><strong>Model:</strong> IsolationForest (100 estimators, contamination=0.05)</li>
+          <li><strong>Features (6):</strong> HRV RMSSD, resting HR, temperature delta, respiratory rate, sleep efficiency, HRV % change</li>
+          <li><strong>Signals:</strong> Temp >0.5°C, HRV drop >25%, RHR >75 bpm</li>
+          <li><strong>Output:</strong> is_anomaly (Python bool), anomaly_score (float), signal list, recommendation</li>
+          <li><strong>Use case:</strong> Detects illness onset 24–48h before symptoms are felt</li>
+        </ul>
+      </div>
+
+      <div class="card card-red">
+        <div class="section-label">🤝 InterventionRecommender — Collaborative Filter</div>
+        <ul class="bullets">
+          <li><strong>Model:</strong> KNN (cosine similarity, n_neighbors=10) on 20-dim embeddings</li>
+          <li><strong>Input:</strong> Target user embedding → find k nearest users</li>
+          <li><strong>Aggregation:</strong> Similarity-weighted average of neighbor intervention outcomes</li>
+          <li><strong>Output:</strong> Ranked interventions with predicted success rate (0–1)</li>
+          <li><strong>Cold start:</strong> Falls back to population-level defaults (bedtime, walk, breathing)</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 09 — GEN AI DESIGN
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">09 / 18</div>
+  <h2>Generative AI Design</h2>
+  <p class="subtitle" style="margin-bottom:16px">RAG-grounded, multi-agent architecture that prevents hallucination</p>
+  <div class="col-60-40" style="gap:16px;align-items:start">
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-accent">
+        <div class="section-label">RAG Engine — HealthRAGEngine</div>
+        <ul class="bullets">
+          <li><strong>Knowledge base:</strong> 11 curated health science documents across Sleep, HRV, Activity, Stress, Women's Health, Longevity, Metabolic Health</li>
+          <li><strong>Chunking:</strong> RecursiveCharacterTextSplitter — chunk_size=400, overlap=50</li>
+          <li><strong>Embeddings:</strong> <code>text-embedding-3-small</code> via OpenAI (1536 dims)</li>
+          <li><strong>Vector store:</strong> ChromaDB with MMR retrieval (Maximum Marginal Relevance) — fetch_k=20, return k=5 — ensures diversity, not just similarity</li>
+          <li><strong>Category filter:</strong> Retrieval is pre-filtered by user's primary goal category</li>
+          <li><strong>Grounded context:</strong> User data injected as <code>[GROUND TRUTH — DO NOT CONTRADICT]</code> — the LLM cannot override actual ring data</li>
+          <li><strong>Reranker:</strong> InsightReranker scores by physiological urgency (HRV declining → +0.2 boost for HRV docs)</li>
+        </ul>
+      </div>
+
+      <div class="card card-blue">
+        <div class="section-label">LangGraph StateGraph — Health Coach</div>
+        <div class="flow-row" style="flex-direction:column;align-items:flex-start;gap:6px">
+          <div class="flow-row">
+            <span class="flow-box" style="background:rgba(91,191,181,.1);border-color:var(--teal)">load_user_context</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-box">route_to_agent</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-box" style="background:rgba(74,144,217,.1);border-color:var(--blue)">[agent]_callModel</span>
+          </div>
+          <div class="flow-row" style="margin-left:60px">
+            <span class="flow-arrow">↕ ReAct loop</span>
+            <span class="flow-box">[agent]_tools</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-box" style="background:rgba(76,175,125,.1);border-color:var(--green)">send_response → END</span>
+          </div>
+        </div>
+        <ul class="bullets" style="margin-top:10px">
+          <li><strong>Router:</strong> Keyword-based dispatch to Sleep / Activity / Stress / General agent</li>
+          <li><strong>Tool calling:</strong> Each agent has bound tools — ReAct loop up to <code>MAX_TOOL_ITERATIONS=10</code></li>
+          <li><strong>Safety guard:</strong> Iteration cap prevents infinite loops (mirrors Ditto's pattern)</li>
+          <li><strong>Streaming:</strong> GPT-4o with streaming=True for responsive UX</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-purple">
+        <div class="section-label">Specialized Agent Design</div>
+        <table>
+          <tr><th>Agent</th><th>Tools</th><th>Focus</th></tr>
+          <tr><td>Sleep Agent</td><td>get_sleep_analysis, get_recommendation</td><td>Stages, debt, circadian</td></tr>
+          <tr><td>Activity Agent</td><td>get_activity_summary, get_recommendation</td><td>Steps, zones, HRV readiness</td></tr>
+          <tr><td>Stress Agent</td><td>stress_readiness, recommendation, log_mindfulness</td><td>HRV, burnout, breathwork</td></tr>
+          <tr><td>General Agent</td><td>All 7 tools</td><td>Cross-domain synthesis</td></tr>
+        </table>
+      </div>
+
+      <div class="card card-amber">
+        <div class="section-label">AutoGen Multi-Agent (Deep Analysis)</div>
+        <ul class="bullets">
+          <li><strong>SleepSpecialist:</strong> Sleep stage architecture analysis</li>
+          <li><strong>HRVSpecialist:</strong> Autonomic nervous system interpretation</li>
+          <li><strong>HealthCoach:</strong> Synthesis into 3-action plan</li>
+          <li>Used for complex, multi-dimension health questions</li>
+          <li>Non-blocking — health coach falls back gracefully if AutoGen unavailable</li>
+        </ul>
+      </div>
+
+      <div class="card card-green">
+        <div class="section-label">LLM Models Used</div>
+        <table>
+          <tr><th>Model</th><th>Role</th></tr>
+          <tr><td><code>gpt-4o</code></td><td>Primary — agent reasoning, tool calling</td></tr>
+          <tr><td><code>gpt-4o-mini</code></td><td>Fast model — insight generation API</td></tr>
+          <tr><td><code>text-embedding-3-small</code></td><td>RAG embeddings</td></tr>
+          <tr><td><code>claude-3-sonnet</code></td><td>AWS Bedrock enterprise fallback</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 10 — RANKING ENGINE
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">10 / 18</div>
+  <h2>Personalization Ranking Engine</h2>
+  <p class="subtitle" style="margin-bottom:16px">Two-stage retrieve-then-rank — 15 interventions, 5 scoring dimensions</p>
+  <div class="col-40-60" style="gap:16px;align-items:start">
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-accent">
+        <div class="section-label">Stage 1 — Retrieval</div>
+        <ul class="bullets">
+          <li>Start with full 15-item INTERVENTION_CATALOG</li>
+          <li><strong>HRV hard filter:</strong> If <code>hrv_pct_change &lt; -0.20</code>, restrict to Recovery / Stress / Sleep only</li>
+          <li><strong>Category filter:</strong> Optional API-level filter by category</li>
+          <li>Returns reduced candidate set for Stage 2</li>
+        </ul>
+      </div>
+
+      <div class="card card-blue">
+        <div class="section-label">Stage 2 — 5-Dimension Scoring</div>
+        <table style="font-size:.72rem">
+          <tr><th>Dimension</th><th>Weight</th><th>Signal</th></tr>
+          <tr><td>HRV Alignment</td><td style="color:var(--teal)">0.25</td><td>hrv_pct_change vs category</td></tr>
+          <tr><td>Sleep Alignment</td><td style="color:var(--teal)">0.25</td><td>sleep_debt_7d → sleep cat</td></tr>
+          <tr><td>Goal Alignment</td><td style="color:var(--blue)">0.20</td><td>primary_goal → category map</td></tr>
+          <tr><td>Readiness Alignment</td><td style="color:var(--blue)">0.20</td><td>readiness_ema + difficulty</td></tr>
+          <tr><td>Effort Fit</td><td style="color:var(--amber)">0.10</td><td>stress level + difficulty</td></tr>
+        </table>
+        <p style="font-size:.7rem;margin-top:8px">Composite = Σ(dimension_score × weight), rounded to 4 decimal places</p>
+      </div>
+
+      <div class="card card-purple">
+        <div class="section-label">Intervention Catalog</div>
+        <div class="pill-row">
+          <span class="pill">consistent_bedtime</span>
+          <span class="pill">earlier_bedtime</span>
+          <span class="pill">no_screens_1h</span>
+          <span class="pill">cool_bedroom</span>
+          <span class="pill">morning_light</span>
+          <span class="pill">zone2_cardio</span>
+          <span class="pill">strength_training</span>
+          <span class="pill">break_sedentary</span>
+          <span class="pill">box_breathing</span>
+          <span class="pill">mindfulness_10min</span>
+          <span class="pill">rest_day</span>
+          <span class="pill">hydration_boost</span>
+          <span class="pill">caffeine_cutoff_2pm</span>
+          <span class="pill">protein_priority</span>
+          <span class="pill">cold_exposure</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-amber">
+        <div class="section-label">Scoring Examples</div>
+        <table>
+          <tr><th>Scenario</th><th>Top Intervention</th><th>Why</th></tr>
+          <tr>
+            <td>HRV -28%, readiness 42, sleep debt 4h</td>
+            <td>rest_day</td>
+            <td>HRV hard filter applied → recovery only; high readiness alignment for recovery cat when readiness &lt;60</td>
+          </tr>
+          <tr>
+            <td>Goal: fitness, HRV +10%, readiness 88</td>
+            <td>zone2_cardio</td>
+            <td>Goal alignment 0.9 (fitness→activity), HRV alignment 0.60 (above baseline), readiness alignment high</td>
+          </tr>
+          <tr>
+            <td>Sleep debt 8h, goal: sleep_quality</td>
+            <td>consistent_bedtime</td>
+            <td>Sleep alignment = min(1.0, 0.4+8/10)=1.0 + goal alignment 0.9</td>
+          </tr>
+          <tr>
+            <td>Stress 80, readiness 70</td>
+            <td>box_breathing</td>
+            <td>Effort fit = 1.0 (easy) when stress>65, stress category match</td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="card card-green">
+        <div class="section-label">Output Schema</div>
+        <ul class="bullets">
+          <li><strong>intervention_id:</strong> Unique key for tracking</li>
+          <li><strong>title:</strong> User-facing readable name</li>
+          <li><strong>category:</strong> sleep / activity / stress / recovery / metabolic</li>
+          <li><strong>composite_score:</strong> 0.0 – 1.0 weighted ranking score</li>
+          <li><strong>breakdown:</strong> All 5 dimension scores for explainability</li>
+          <li><strong>reasoning:</strong> Human-readable explanation string</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 11 — API LAYER
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">11 / 18</div>
+  <h2>API Layer — FastAPI Backend</h2>
+  <p class="subtitle" style="margin-bottom:16px">Production-ready async REST API with full Pydantic v2 validation</p>
+  <div class="grid-2" style="gap:14px">
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-accent">
+        <div class="section-label">Endpoint Catalogue</div>
+        <table>
+          <tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr>
+          <tr><td><span class="tag tag-green" style="font-size:.6rem">GET</span></td><td><code>/</code></td><td>Health check — app version, status</td></tr>
+          <tr><td><span class="tag tag-green" style="font-size:.6rem">GET</span></td><td><code>/health</code></td><td>Liveness probe for k8s</td></tr>
+          <tr><td><span class="tag tag-blue" style="font-size:.6rem">POST</span></td><td><code>/api/v1/users</code></td><td>Create user profile</td></tr>
+          <tr><td><span class="tag tag-green" style="font-size:.6rem">GET</span></td><td><code>/api/v1/users/{id}</code></td><td>Get user + health state</td></tr>
+          <tr><td><span class="tag tag-green" style="font-size:.6rem">GET</span></td><td><code>/api/v1/users/{id}/readiness</code></td><td>Multi-dim readiness score</td></tr>
+          <tr><td><span class="tag tag-green" style="font-size:.6rem">GET</span></td><td><code>/api/v1/users/{id}/sleep</code></td><td>Sleep history + analysis</td></tr>
+          <tr><td><span class="tag tag-green" style="font-size:.6rem">GET</span></td><td><code>/api/v1/users/{id}/hrv</code></td><td>HRV trend + recommendation</td></tr>
+          <tr><td><span class="tag tag-green" style="font-size:.6rem">GET</span></td><td><code>/api/v1/users/{id}/activity</code></td><td>Activity summary + scores</td></tr>
+          <tr><td><span class="tag tag-green" style="font-size:.6rem">GET</span></td><td><code>/api/v1/users/{id}/insights</code></td><td>RAG-grounded AI insight</td></tr>
+          <tr><td><span class="tag tag-blue" style="font-size:.6rem">POST</span></td><td><code>/api/v1/chat</code></td><td>LangGraph health coach chat</td></tr>
+          <tr><td><span class="tag tag-green" style="font-size:.6rem">GET</span></td><td><code>/api/v1/evaluation/shadow-test</code></td><td>Run A/B shadow test</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-blue">
+        <div class="section-label">Schema Design — Key Models</div>
+        <ul class="bullets">
+          <li><strong>UserProfile:</strong> user_id, DOB, sex, height, weight, primary_goal (enum), chronotype, medications</li>
+          <li><strong>SleepRecord:</strong> All sleep stages, efficiency, HRV avg, temperature delta, respiratory rate</li>
+          <li><strong>HRVRecord:</strong> RMSSD, SDNN, 7d/30d baseline, trend label enum</li>
+          <li><strong>ActivityRecord:</strong> Steps, calories, MET minutes, zone hours</li>
+          <li><strong>HealthInsight:</strong> insight_id, category, title, summary, recommendations[], severity enum, confidence_score, llm_model</li>
+          <li><strong>ChatRequest/Response:</strong> user_id, message, agent_used, tools_called[], insights[]</li>
+          <li><strong>APIResponse:</strong> Unified envelope — success, data, message, error</li>
+        </ul>
+      </div>
+
+      <div class="card card-purple">
+        <div class="section-label">Infrastructure Features</div>
+        <ul class="bullets">
+          <li><strong>Lifespan events:</strong> RAG engine initialized on startup — graceful degradation if unavailable</li>
+          <li><strong>CORS:</strong> Allow all origins (configurable for production lockdown)</li>
+          <li><strong>Settings:</strong> Pydantic-settings from <code>.env</code> — API keys, DB config, ports</li>
+          <li><strong>Swagger UI:</strong> Auto-generated at <code>/docs</code>, ReDoc at <code>/redoc</code></li>
+          <li><strong>Prometheus:</strong> Metrics endpoint on port 9090</li>
+          <li><strong>Streaming:</strong> <code>StreamingResponse</code> for real-time chat output</li>
+          <li><strong>Logging:</strong> Loguru structured logs with request tracing</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 12 — EVALUATION FRAMEWORK
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">12 / 18</div>
+  <h2>Evaluation &amp; Experiment Framework</h2>
+  <p class="subtitle" style="margin-bottom:16px">Rigorous statistical methodology for measuring AI and personalization quality</p>
+  <div class="grid-2" style="gap:14px">
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-accent">
+        <div class="section-label">Shadow Testing — ShadowTester</div>
+        <ul class="bullets">
+          <li>Runs Production model and Challenger model in parallel on same user</li>
+          <li>Compares top-ranked intervention — records divergence</li>
+          <li>Dashboard shows divergence rate, per-user winner</li>
+          <li>Safe rollout: challenger never reaches user until validated</li>
+          <li>API: <code>GET /api/v1/evaluation/shadow-test?user_id=X</code></li>
+        </ul>
+      </div>
+
+      <div class="card card-blue">
+        <div class="section-label">A/B Experiment Manager — ExperimentManager</div>
+        <ul class="bullets">
+          <li><strong>Deterministic assignment:</strong> MD5 hash of <code>user_id:experiment_id</code> — same user always gets same arm</li>
+          <li><strong>Analysis outputs:</strong> Cohen's d effect size, 95% CI for mean difference, statistical power, p-value, winner label</li>
+          <li><strong>Decision logic:</strong> d≥0.3 + p&lt;0.05 → Ship; p&lt;0 → Don't ship; else → Extend study</li>
+          <li><strong>Sample size calculator:</strong> z_alpha + z_beta formula — typically 64 users for d=0.5</li>
+        </ul>
+      </div>
+
+      <div class="card card-purple">
+        <div class="section-label">Causal Inference — statistics.py</div>
+        <ul class="bullets">
+          <li><strong>Propensity Score Matching:</strong> Logistic regression propensity → nearest-neighbor matching → ATE on matched pairs</li>
+          <li><strong>Uplift by Segment:</strong> t-test per cohort (chronotype, age group, goal) → sort by uplift descending</li>
+          <li><strong>Health correlations:</strong> Lagged Pearson r (e.g., yesterday's steps → today's sleep score)</li>
+          <li><strong>Sleep debt model:</strong> Exponential decay (30%/day) with surplus recovery</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-amber">
+        <div class="section-label">LLM-as-Judge Rubric (Streamlit UI)</div>
+        <table>
+          <tr><th>Criterion</th><th>What it Measures</th><th>Scale</th></tr>
+          <tr><td>Factual Faithfulness</td><td>Does LLM output contradict the user's ring data?</td><td>0–3</td></tr>
+          <tr><td>Directional Correctness</td><td>Is the advice consistent with the data direction?</td><td>0–3</td></tr>
+          <tr><td>Personalization</td><td>Does the insight reference the user's specific numbers?</td><td>0–3</td></tr>
+          <tr><td>Tone Safety</td><td>No clinical claims, no alarm without data support</td><td>0–3</td></tr>
+        </table>
+        <p style="font-size:.72rem;margin-top:8px">Radar chart compares Production vs Challenger across all 4 dimensions</p>
+      </div>
+
+      <div class="card card-green">
+        <div class="section-label">Test Suite — 310 Tests Passing</div>
+        <table>
+          <tr><th>Module</th><th>Tests</th><th>Coverage</th></tr>
+          <tr><td>test_deep_learning.py</td><td>23</td><td>LSTM, Transformer, DNN, Trainer, synthetic data</td></tr>
+          <tr><td>test_ml_models.py</td><td>35</td><td>GBM, Anomaly, Recommender, Readiness scorer</td></tr>
+          <tr><td>test_ranking_engine.py</td><td>22</td><td>Catalog, scoring dims, retrieval filters, ranking</td></tr>
+          <tr><td>test_statistics.py</td><td>40</td><td>Rolling stats, sleep debt, correlations, PSM, uplift</td></tr>
+          <tr><td>test_feature_engineering.py</td><td>28</td><td>All 6 feature groups + derived features</td></tr>
+          <tr><td>test_user_representation.py</td><td>30</td><td>All 4 layers, embedding, similarity search</td></tr>
+          <tr><td>test_agents / schemas / eval / data</td><td>132</td><td>E2E agent flows, Pydantic schemas, A/B, loaders</td></tr>
+        </table>
+      </div>
+
+      <div class="card card-red">
+        <div class="section-label">Quality Gates</div>
+        <ul class="bullets">
+          <li>All 310 tests must pass before any deployment</li>
+          <li>GBM train RMSE &lt;15, test RMSE &lt;20 on sleep prediction</li>
+          <li>Shadow pass rate target: ≥85% agreement on top-1 recommendation</li>
+          <li>LLM faithfulness score target: ≥2.5 / 3.0</li>
+          <li>API latency target: p95 &lt;2s for insight generation</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 13 — DEPLOYMENT ARCHITECTURE
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">13 / 18</div>
+  <h2>Deployment Architecture</h2>
+  <p class="subtitle" style="margin-bottom:16px">Cloud-native, containerized, observable — production-ready design</p>
+  <div class="col-60-40" style="gap:16px;align-items:start">
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+
+      <div class="card card-accent">
+        <div class="section-label">🐳 Containerization Strategy</div>
+        <div class="grid-2" style="gap:8px;margin-top:4px">
+          <div>
+            <h3 style="font-size:.85rem;color:var(--teal)">API Container</h3>
+            <ul class="bullets">
+              <li><code>uvicorn app.main:app</code></li>
+              <li>Port 8000 (internal), mapped externally</li>
+              <li>Health check: <code>GET /health</code></li>
+              <li>Env vars injected from Secrets Manager</li>
+            </ul>
+          </div>
+          <div>
+            <h3 style="font-size:.85rem;color:var(--blue)">Streamlit Container</h3>
+            <ul class="bullets">
+              <li><code>streamlit run streamlit_app/app.py</code></li>
+              <li>Port 8501, behind auth proxy</li>
+              <li>Cache TTL=300s for mock data</li>
+              <li>Shares same .env config</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-blue">
+        <div class="section-label">☁️ Cloud Deployment Topology</div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">
+          <div class="flow-row">
+            <span class="flow-box" style="background:rgba(91,191,181,.08);border-color:var(--teal)">Users / Mobile App</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-box">AWS ALB / CloudFront</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-box">ECS / EKS Cluster</span>
+          </div>
+          <div class="flow-row" style="margin-left:40px">
+            <span class="flow-arrow">↓</span>
+          </div>
+          <div class="flow-row">
+            <span class="flow-box" style="background:rgba(74,144,217,.08);border-color:var(--blue)">FastAPI Pods (auto-scale)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-box">Redis Cache</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-box">Databricks SQL Endpoint</span>
+          </div>
+          <div class="flow-row">
+            <span class="flow-box" style="background:rgba(138,124,216,.08);border-color:var(--purple)">LangGraph Agent Workers</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-box">OpenAI API / AWS Bedrock</span>
+          </div>
+          <div class="flow-row">
+            <span class="flow-box" style="background:rgba(76,175,125,.08);border-color:var(--green)">ChromaDB / FAISS</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-box">S3 Model Artifacts</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-box">Prometheus + Grafana</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-purple">
+        <div class="section-label">🔄 CI/CD Pipeline</div>
+        <div class="flow-row">
+          <span class="flow-box">git push</span>
+          <span class="flow-arrow">→</span>
+          <span class="flow-box">GitHub Actions</span>
+          <span class="flow-arrow">→</span>
+          <span class="flow-box">pytest (310 tests)</span>
+          <span class="flow-arrow">→</span>
+          <span class="flow-box">Docker build</span>
+          <span class="flow-arrow">→</span>
+          <span class="flow-box">ECR push</span>
+          <span class="flow-arrow">→</span>
+          <span class="flow-box">ECS deploy</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-amber">
+        <div class="section-label">📊 Observability Stack</div>
+        <ul class="bullets">
+          <li><strong>Prometheus:</strong> API latency, request count, error rate — port 9090</li>
+          <li><strong>Grafana:</strong> Dashboards for p50/p95/p99 latency, agent iteration counts</li>
+          <li><strong>LangSmith:</strong> LLM trace logging — token usage, chain steps, latency per agent</li>
+          <li><strong>PostHog:</strong> Product analytics — feature engagement, insight click-through</li>
+          <li><strong>Loguru:</strong> Structured JSON logs with request IDs</li>
+        </ul>
+      </div>
+
+      <div class="card card-green">
+        <div class="section-label">🔐 Security</div>
+        <ul class="bullets">
+          <li>Secrets via AWS Secrets Manager (not committed to repo)</li>
+          <li>Databricks token auth + VPC private endpoints</li>
+          <li>HTTPS enforced at ALB layer</li>
+          <li>Pydantic validation at all API boundaries</li>
+          <li>No PII in logs — user_id hashed for observability</li>
+          <li>LLM output: never contains real health numbers unless from ring data</li>
+        </ul>
+      </div>
+
+      <div class="card card-red">
+        <div class="section-label">📐 Scalability Design</div>
+        <ul class="bullets">
+          <li>FastAPI pods auto-scale on CPU/request metrics</li>
+          <li>ChromaDB → migrate to Pinecone / Weaviate at scale</li>
+          <li>Databricks SQL warehouse auto-suspend when idle</li>
+          <li>Redis cluster for session state and rate limiting</li>
+          <li>ML models served via SageMaker endpoints (production)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 14 — FRONTEND & UX
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">14 / 18</div>
+  <h2>Frontend — Streamlit Health Dashboard</h2>
+  <p class="subtitle" style="margin-bottom:16px">Oura-inspired dark UI with 7 navigation pages and real-time AI chat</p>
+  <div class="grid-3" style="gap:12px">
+
+    <div class="card card-accent">
+      <div class="section-label">📅 Today Page</div>
+      <ul class="bullets">
+        <li>Readiness banner with contextual message ("Go get 'em!" / "Rest is your priority")</li>
+        <li>4-column score cards: Readiness · Sleep · Activity Goal · HRV</li>
+        <li>30-day dual-line trend chart (Readiness + Sleep, HRV + Stress)</li>
+        <li>3 dynamic AI insight cards (Sleep, Recovery, Activity)</li>
+        <li>Status color coding: Teal=Thriving, Blue=Optimal, Amber=Needs Care, Red=Concerning</li>
+      </ul>
+    </div>
+
+    <div class="card card-blue">
+      <div class="section-label">❤️ Vitals Page</div>
+      <ul class="bullets">
+        <li>Score cards stacked: Readiness, Sleep, Activity</li>
+        <li>30-day line charts per metric</li>
+        <li>Key metric pills: RHR, HRV RMSSD, Body Temp Delta, SpO2, Steps, Active Calories</li>
+      </ul>
+    </div>
+
+    <div class="card card-purple">
+      <div class="section-label">🌙 Sleep Page</div>
+      <ul class="bullets">
+        <li>Sleep stage donut chart (Deep / REM / Light / Awake) with Plotly</li>
+        <li>Total sleep time, stage breakdown in minutes</li>
+        <li>30-day sleep score trend</li>
+        <li>3 static sleep guidance cards (Temperature, Consistency, Caffeine)</li>
+      </ul>
+    </div>
+
+    <div class="card card-amber">
+      <div class="section-label">🏃 Activity Page</div>
+      <ul class="bullets">
+        <li>Steps progress vs 8,500 daily goal with color-coded bar chart</li>
+        <li>14-day bar chart (green=met, blue=close, amber=below)</li>
+        <li>Activity zone breakdown: Rest / Fat Burn / Aerobic / Threshold</li>
+        <li>7-day avg steps score card</li>
+      </ul>
+    </div>
+
+    <div class="card card-green">
+      <div class="section-label">😤 Stress Page</div>
+      <ul class="bullets">
+        <li>Stress level score card (Low / Moderate / High)</li>
+        <li>Recovery score + mindful minutes cards</li>
+        <li>30-day stress chart with zone bands (green / amber / red)</li>
+        <li>3 recovery technique cards: Box Breathing, Cold Exposure, Nature Walk</li>
+      </ul>
+    </div>
+
+    <div class="card card-red">
+      <div class="section-label">🤖 AI Coach &amp; Evaluation</div>
+      <ul class="bullets">
+        <li><strong>AI Coach:</strong> Chat interface with LangGraph backend, quick-prompt buttons, session history</li>
+        <li><strong>Evaluation:</strong> LLM-as-Judge radar chart (Production vs Challenger), 4 metric score cards, shadow test results table with divergence tracking</li>
+        <li>User selector (user_001–user_005) with real names in sidebar</li>
+        <li>All charts use Plotly with custom dark theme matching Oura aesthetic</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 15 — TECHNICAL DEEP DIVE: PIPELINE FLOW
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">15 / 18</div>
+  <h2>End-to-End Request Flow</h2>
+  <p class="subtitle" style="margin-bottom:16px">Tracing a single "Give me a health insight" request through the full stack</p>
+
+  <div style="display:flex;flex-direction:column;gap:9px">
+
+    <div class="card" style="padding:10px 16px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="min-width:22px;height:22px;border-radius:50%;background:var(--teal);display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#000;flex-shrink:0">1</div>
+        <div style="flex:1">
+          <span style="font-size:.78rem;color:var(--white);font-weight:600">Client Request</span>
+          <span style="font-size:.74rem;color:var(--muted);margin-left:10px"><code>GET /api/v1/users/user_001/insights?category=sleep</code></span>
+        </div>
+        <div class="pill">FastAPI route handler</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:10px 16px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="min-width:22px;height:22px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#000;flex-shrink:0">2</div>
+        <div style="flex:1">
+          <span style="font-size:.78rem;color:var(--white);font-weight:600">Load User State</span>
+          <span style="font-size:.74rem;color:var(--muted);margin-left:10px">Databricks SQL → sleep + hrv + activity + readiness (30d) → HealthFeatureEngineer → 30+ features → UserRepresentationModel → 4-layer state dict + 20-dim embedding</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:10px 16px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="min-width:22px;height:22px;border-radius:50%;background:var(--purple);display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#000;flex-shrink:0">3</div>
+        <div style="flex:1">
+          <span style="font-size:.78rem;color:var(--white);font-weight:600">RAG Retrieval</span>
+          <span style="font-size:.74rem;color:var(--muted);margin-left:10px">Query embedding → ChromaDB MMR search (filter: category=sleep) → Top-5 science docs → Merge with user ground-truth context → Grounded prompt block</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:10px 16px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="min-width:22px;height:22px;border-radius:50%;background:var(--amber);display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#000;flex-shrink:0">4</div>
+        <div style="flex:1">
+          <span style="font-size:.78rem;color:var(--white);font-weight:600">Ranking Engine</span>
+          <span style="font-size:.74rem;color:var(--muted);margin-left:10px">HealthRankingEngine.rank(user_features, top_k=3) → Stage 1 retrieval + HRV hard filter → Stage 2: 5-dimension scoring for each candidate → Sort by composite → Top-K with reasoning</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:10px 16px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="min-width:22px;height:22px;border-radius:50%;background:var(--teal);display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#000;flex-shrink:0">5</div>
+        <div style="flex:1">
+          <span style="font-size:.78rem;color:var(--white);font-weight:600">LLM Serving</span>
+          <span style="font-size:.74rem;color:var(--muted);margin-left:10px">SystemMessage(grounded_context) + HumanMessage → ChatOpenAI(gpt-4o-mini, temp=0.3) → LLM response constrained to ground truth → Never invents metrics</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:10px 16px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="min-width:22px;height:22px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#000;flex-shrink:0">6</div>
+        <div style="flex:1">
+          <span style="font-size:.78rem;color:var(--white);font-weight:600">Response + Storage</span>
+          <span style="font-size:.74rem;color:var(--muted);margin-left:10px">HealthInsight Pydantic model → APIResponse envelope → Saved to Databricks health_insights table → Returned to client with confidence_score=0.82</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-amber" style="padding:10px 16px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="min-width:22px;height:22px;border-radius:50%;background:var(--amber);display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#000;flex-shrink:0">7</div>
+        <div style="flex:1">
+          <span style="font-size:.78rem;color:var(--white);font-weight:600">Fallback Path</span>
+          <span style="font-size:.74rem;color:var(--muted);margin-left:10px">If LLM call fails (API key, rate limit, timeout) → Hardcoded fallback insight returned → User never sees an error — graceful degradation at every stage</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 16 — TECHNICAL EXCELLENCE
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">16 / 18</div>
+  <h2>Technical Excellence Highlights</h2>
+  <p class="subtitle" style="margin-bottom:16px">Engineering decisions that differentiate MyOura from a simple LLM wrapper</p>
+  <div class="grid-2" style="gap:14px">
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-accent">
+        <div class="section-label">🧪 Anti-Hallucination Architecture</div>
+        <ul class="bullets">
+          <li>User data injected as <code>[GROUND TRUTH — DO NOT CONTRADICT]</code> block in every prompt</li>
+          <li>LLM is the last step, not the first — ranking engine decides WHAT to say</li>
+          <li>RAG retrieval scoped to user's primary goal category — reduces irrelevant context</li>
+          <li>Confidence scores attached to every insight — low-confidence triggers fallback</li>
+          <li>LLM-as-Judge faithfulness rubric continuously monitors output quality</li>
+        </ul>
+      </div>
+
+      <div class="card card-blue">
+        <div class="section-label">📐 Longitudinal State Design</div>
+        <ul class="bullets">
+          <li>EMA (α=0.3) weights recent data more — avoids outlier dominance</li>
+          <li>Sleep debt model: deficit accumulates, decays 30%/day with adequate sleep</li>
+          <li>HRV baseline uses 30-day rolling mean — robust to single-night anomalies</li>
+          <li>4-layer user state: Physiological (nightly), Behavioral (per-interaction), Goal (semi-permanent), Identity (slow-changing)</li>
+          <li>20-dim embedding enables collaborative filtering — no cold start</li>
+        </ul>
+      </div>
+
+      <div class="card card-purple">
+        <div class="section-label">🔄 Retrieve-Then-Rank Design Pattern</div>
+        <ul class="bullets">
+          <li>Stage 1 (Retrieve): O(n) scan with hard filters — fast, deterministic</li>
+          <li>Stage 2 (Rank): 5-dimension parallel scoring — explainable, auditable</li>
+          <li>Weights are explicit (0.25, 0.25, 0.20, 0.20, 0.10) — not black-box</li>
+          <li>Each intervention gets a full reasoning string — user can see WHY</li>
+          <li>Mirrors production ranking systems (Ditto, LinkedIn, Netflix) at small scale</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-amber">
+        <div class="section-label">🧬 Personalization at Every Layer</div>
+        <ul class="bullets">
+          <li>Feature engineering is user-specific (relative to their own baselines)</li>
+          <li>LLM system prompt injected with user's physiological context per request</li>
+          <li>Ranking weights HRV state → user with low HRV gets recovery, not HIIT</li>
+          <li>Collaborative filtering uses embedding similarity — population signal augments individual</li>
+          <li>Fine-tuning API: LSTM sleep classifier can be fine-tuned per-user with 20 samples</li>
+        </ul>
+      </div>
+
+      <div class="card card-green">
+        <div class="section-label">⚡ Performance Design</div>
+        <ul class="bullets">
+          <li>Async FastAPI — all IO operations non-blocking</li>
+          <li>LRU cache on settings (<code>@lru_cache</code>) — no repeated env parsing</li>
+          <li>Streamlit <code>@st.cache_data(ttl=300)</code> — mock data regenerated max once per 5min</li>
+          <li>ChromaDB persisted to disk — no re-embedding on restart</li>
+          <li>Redis caching layer for session state</li>
+        </ul>
+      </div>
+
+      <div class="card card-red">
+        <div class="section-label">🛡️ Robustness &amp; Safety</div>
+        <ul class="bullets">
+          <li>Every RAG and LLM call wrapped in try/except with graceful fallback</li>
+          <li>Anomaly detector flags illness before symptoms appear (temperature + HRV combo)</li>
+          <li>MAX_TOOL_ITERATIONS=10 guard prevents runaway agent loops</li>
+          <li>Pydantic v2 validates all inputs at API boundary — no silent type coercion</li>
+          <li>Never make clinical claims — all insights use hedged language ("suggests", "may indicate")</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 17 — ROADMAP
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">17 / 18</div>
+  <h2>Strategic Roadmap</h2>
+  <p class="subtitle" style="margin-bottom:16px">Phased evolution from MVP to enterprise health AI platform</p>
+  <div class="grid-3" style="gap:12px">
+
+    <div class="card card-accent">
+      <div class="section-label" style="color:var(--teal)">🚀 Phase 1 — Foundation (Now)</div>
+      <h3 style="font-size:.9rem;color:var(--teal)">MVP Complete</h3>
+      <ul class="bullets" style="margin-top:8px">
+        <li>✅ FastAPI backend — 11 endpoints live</li>
+        <li>✅ LangGraph multi-agent health coach</li>
+        <li>✅ RAG engine with ChromaDB</li>
+        <li>✅ 5-dimension ranking engine</li>
+        <li>✅ Streamlit dashboard — 7 pages</li>
+        <li>✅ 310 automated tests passing</li>
+        <li>✅ Feature engineering pipeline</li>
+        <li>✅ A/B experiment framework</li>
+        <li>✅ Shadow testing infrastructure</li>
+      </ul>
+    </div>
+
+    <div class="card card-blue">
+      <div class="section-label" style="color:var(--blue)">🔮 Phase 2 — Scale (Next 3 Months)</div>
+      <h3 style="font-size:.9rem;color:var(--blue)">Production Hardening</h3>
+      <ul class="bullets" style="margin-top:8px">
+        <li>Real Oura API integration (OAuth 2.0)</li>
+        <li>Production Databricks deployment — real health data</li>
+        <li>Pinecone / Weaviate for vector store at scale</li>
+        <li>AWS Bedrock Claude as enterprise LLM fallback</li>
+        <li>SageMaker endpoints for ML model serving</li>
+        <li>LangSmith production tracing + alerting</li>
+        <li>User auth layer (JWT, OAuth)</li>
+        <li>Mobile app API wrapper (React Native)</li>
+        <li>Real A/B experiment cohorts (50+ users)</li>
+      </ul>
+    </div>
+
+    <div class="card card-purple">
+      <div class="section-label" style="color:var(--purple)">🌟 Phase 3 — Intelligence (6–12 Months)</div>
+      <h3 style="font-size:.9rem;color:var(--purple)">Advanced AI Capabilities</h3>
+      <ul class="bullets" style="margin-top:8px">
+        <li>Per-user LSTM fine-tuning pipeline (nightly Databricks job)</li>
+        <li>7-day HRV forecasting with real training data</li>
+        <li>Longitudinal trend reports (weekly/monthly PDF)</li>
+        <li>Women's health cycle tracking integration</li>
+        <li>VO2 max estimation from HRV + activity</li>
+        <li>Multi-wearable support (Apple Watch, Whoop, Garmin)</li>
+        <li>Clinician dashboard (de-identified aggregate insights)</li>
+        <li>HIPAA compliance layer for enterprise health customers</li>
+        <li>Proprietary health embedding model (fine-tuned)</li>
+      </ul>
+    </div>
+
+  </div>
+  <div class="grid-2" style="gap:12px;margin-top:12px">
+    <div class="card card-amber">
+      <div class="section-label">🏢 Enterprise Opportunity</div>
+      <ul class="bullets">
+        <li>Employer wellness programs — aggregate population health insights for HR</li>
+        <li>Sports teams — team readiness dashboard, injury prevention signals</li>
+        <li>Insurance — voluntary biometric data for personalized coverage</li>
+        <li>Clinical research — longitudinal cohort data with PSM causal analysis</li>
+      </ul>
+    </div>
+    <div class="card card-green">
+      <div class="section-label">🔑 Key Success Metrics</div>
+      <ul class="bullets">
+        <li>LLM faithfulness score ≥ 2.7/3.0 sustained over 30 days</li>
+        <li>API p95 latency &lt; 1.5s for insight generation</li>
+        <li>Shadow pass rate ≥ 90% — production and challenger agree on top recommendation</li>
+        <li>User sleep score improvement: +5 points over 90-day longitudinal engagement</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 18 — SUMMARY & CLOSE
+══════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num">18 / 18</div>
+  <h2>Summary</h2>
+  <p class="subtitle" style="margin-bottom:18px">MyOura is not an LLM wrapper — it is a full personalization engine with AI at the serving layer</p>
+
+  <div class="grid-2" style="gap:14px">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-accent">
+        <div class="section-label">What makes this technically rigorous</div>
+        <ul class="bullets">
+          <li><strong>Longitudinal state:</strong> 4-layer user model updated nightly — not just today's data</li>
+          <li><strong>RAG grounding:</strong> LLM cannot fabricate — user data is injected as immutable context</li>
+          <li><strong>5-dimension ranking:</strong> Every recommendation is scored and explainable</li>
+          <li><strong>3 ML model classes:</strong> Deep learning (LSTM, Transformer, DNN), classical ML (GBM, IsoForest, KNN), and statistical causal inference</li>
+          <li><strong>Multi-agent ReAct:</strong> Specialized agents with tool calling — not a single monolithic prompt</li>
+          <li><strong>Evaluation first:</strong> Shadow testing, A/B, PSM, and LLM-as-Judge before any deployment</li>
+        </ul>
+      </div>
+
+      <div class="card card-blue">
+        <div class="section-label">Full Stack Summary</div>
+        <div class="grid-2" style="gap:6px;margin-top:4px">
+          <div><div style="font-size:.65rem;color:var(--muted);margin-bottom:4px;font-weight:700;letter-spacing:.1em;text-transform:uppercase">Data</div>
+            <span class="tag tag-amber">Databricks</span><span class="tag tag-amber">Parquet</span><span class="tag tag-amber">Redis</span>
+          </div>
+          <div><div style="font-size:.65rem;color:var(--muted);margin-bottom:4px;font-weight:700;letter-spacing:.1em;text-transform:uppercase">ML</div>
+            <span class="tag tag-blue">PyTorch</span><span class="tag tag-blue">scikit-learn</span><span class="tag tag-blue">XGBoost</span>
+          </div>
+          <div><div style="font-size:.65rem;color:var(--muted);margin-bottom:4px;font-weight:700;letter-spacing:.1em;text-transform:uppercase">GenAI</div>
+            <span class="tag tag-teal">LangGraph</span><span class="tag tag-teal">LangChain</span><span class="tag tag-teal">ChromaDB</span>
+          </div>
+          <div><div style="font-size:.65rem;color:var(--muted);margin-bottom:4px;font-weight:700;letter-spacing:.1em;text-transform:uppercase">API</div>
+            <span class="tag tag-purple">FastAPI</span><span class="tag tag-purple">Pydantic v2</span><span class="tag tag-purple">Uvicorn</span>
+          </div>
+          <div><div style="font-size:.65rem;color:var(--muted);margin-bottom:4px;font-weight:700;letter-spacing:.1em;text-transform:uppercase">Frontend</div>
+            <span class="tag tag-green">Streamlit</span><span class="tag tag-green">Plotly</span>
+          </div>
+          <div><div style="font-size:.65rem;color:var(--muted);margin-bottom:4px;font-weight:700;letter-spacing:.1em;text-transform:uppercase">Observability</div>
+            <span class="tag tag-red">Prometheus</span><span class="tag tag-red">LangSmith</span><span class="tag tag-red">PostHog</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-purple">
+        <div class="section-label">By the Numbers</div>
+        <div class="grid-2" style="gap:4px">
+          <div class="metric" style="padding:10px 6px"><div class="num">310</div><div class="lbl">Tests Passing</div></div>
+          <div class="metric" style="padding:10px 6px"><div class="num">15</div><div class="lbl">Intervention Catalog Items</div></div>
+          <div class="metric" style="padding:10px 6px"><div class="num" style="font-size:1.6rem">5-Dim</div><div class="lbl">Ranking Engine Dimensions</div></div>
+          <div class="metric" style="padding:10px 6px"><div class="num">4</div><div class="lbl">Specialized AI Agents</div></div>
+          <div class="metric" style="padding:10px 6px"><div class="num">20</div><div class="lbl">User State Embedding Dims</div></div>
+          <div class="metric" style="padding:10px 6px"><div class="num">11</div><div class="lbl">Health Science RAG Docs</div></div>
+          <div class="metric" style="padding:10px 6px"><div class="num">7</div><div class="lbl">Databricks Data Tables</div></div>
+          <div class="metric" style="padding:10px 6px"><div class="num">11</div><div class="lbl">REST API Endpoints</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="background:linear-gradient(135deg,rgba(91,191,181,.08),rgba(74,144,217,.08));border-color:var(--teal)">
+        <div class="section-label">The Core Design Philosophy</div>
+        <p style="font-size:.85rem;color:var(--white);line-height:1.7;font-style:italic">
+          "Every recommendation MyOura makes is the output of a personalization engine —
+          not a language model guessing. The AI serves the ranking engine's intent.
+          The ranking engine serves the user's longitudinal state. The longitudinal state
+          serves the user's actual biology. This chain — from ring to insight — is what
+          makes MyOura medically credible at scale."
+        </p>
+      </div>
+
+      <div class="card card-green" style="text-align:center;padding:14px">
+        <div class="section-label">Questions &amp; Discussion</div>
+        <p style="font-size:.82rem;color:var(--white)">
+          API: <code>http://127.0.0.1:8000/docs</code><br>
+          Dashboard: <code>streamlit run streamlit_app/app.py</code><br>
+          Tests: <code>pytest tests/ -v</code>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<!-- ── NAV ──────────────────────────────────────────────── -->
+<div class="nav">
+  <button onclick="go(-1)">←</button>
+  <span class="counter" id="ctr">1 / 18</span>
+  <button onclick="go(1)">→</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let cur = 0;
+
+  function show(n) {
+    slides[cur].classList.remove('active');
+    cur = (n + total) % total;
+    slides[cur].classList.add('active');
+    document.getElementById('ctr').textContent = `${cur + 1} / ${total}`;
+    document.getElementById('prog').style.width = `${((cur + 1) / total) * 100}%`;
+  }
+
+  function go(d) { show(cur + d); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')                    { e.preventDefault(); go(-1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End')  show(total - 1);
+  });
+
+  // Touch support
+  let tx = 0;
+  document.addEventListener('touchstart', e => tx = e.touches[0].clientX);
+  document.addEventListener('touchend',   e => {
+    const dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+  });
+
+  // Init progress bar
+  document.getElementById('prog').style.width = `${(1/total)*100}%`;
+</script>
+</body>
+</html>

@@ -1,0 +1,431 @@
+# 💍 MyOura — Health Intelligence Platform
+
+> *Your Personal AI Health Companion. Powered by Oura Ring data, LangGraph multi-agents, RAG, and Databricks.*
+
+---
+
+## 🏗️ Architecture Overview
+
+```
+agentic-health-coach/
+├── main.py                       # Unified entry point (bot / api / dashboard / data)
+│
+├── bot/                          # ★ Conversational Bot (terminal UI, 10 agents)
+│   ├── myoura_bot.py             # Orchestrator — agent menu, routing, all handlers
+│   ├── health_data.py            # Data layer — Parquet loader + ML/DL model bridge
+│   └── guardrail.py              # Qwen3Guard safety classifier (optional)
+│
+├── app/                          # FastAPI backend
+│   ├── main.py                   # API entry point (all routes)
+│   └── schemas/health_schemas.py # All Pydantic data models
+│
+├── agents/                       # LangGraph multi-agent system
+│   ├── health_coach/
+│   │   └── health_coach_graph.py # Main LangGraph StateGraph (PhysiologicalStateRouter)
+│   ├── sleep_agent/              # Specialized sleep analysis agent
+│   ├── activity_agent/           # Activity & movement agent (Green/Amber/Red)
+│   ├── stress_agent/             # Stress & recovery agent
+│   ├── explore_agent/            # Oura Explore session recommendation agent
+│   └── nutrition_agent/          # Women's health + nutrition agent
+│
+├── rag/                          # Retrieval-Augmented Generation
+│   ├── retrieval/health_rag.py   # ChromaDB vector store + RAG engine
+│   ├── prompts/health_prompts.py # All prompt templates
+│   └── knowledge_base/           # Health science documents
+│
+├── models/                       # ML & Deep Learning
+│   ├── user_representation/      # Longitudinal user state model (4 layers)
+│   ├── ml/health_models.py       # GBM, IsolationForest, KNN, ReadinessScoringModel
+│   ├── deep_learning/            # PyTorch: BiLSTM+Attention, Transformer HRV forecaster
+│   └── explore/explore_catalog.py # Explore session catalog & ranking
+│
+├── pipelines/                    # Data processing pipelines
+│   ├── feature_engineering/      # Raw data → ML features
+│   ├── ranking/                  # 5-dimension health intervention ranking
+│   └── evaluation/               # Statistics & causal inference
+│
+├── databricks/                   # Data layer
+│   ├── connector.py              # Databricks SQL connector
+│   ├── tables/create_tables.sql  # Delta Lake DDL (11 tables + views)
+│   └── loaders/load_sample_data.py
+│
+├── data/sample/                  # Parquet files (auto-generated)
+│   ├── user_profiles.parquet
+│   ├── sleep_records.parquet
+│   ├── hrv_records.parquet
+│   ├── activity_records.parquet
+│   ├── stress_records.parquet
+│   └── readiness_records.parquet
+│
+├── evaluation/                   # Evaluation framework
+│   ├── shadow_testing/           # Production vs challenger shadow tests
+│   ├── ab_testing/               # Experiment design & analysis
+│   └── metrics/                  # NDCG, LLM-as-judge, calibration
+│
+├── streamlit_app/                # Monitoring dashboard
+│   └── app.py                    # 7-page Streamlit app
+│
+└── config/settings.py            # All config (Pydantic BaseSettings)
+```
+
+---
+
+## 🚀 Quick Start
+
+### 1. Clone and Setup
+
+```bash
+cd /Users/praveenkuruvangiparameshwara/Documents/Ditto/MYProject
+python -m venv .venv
+source .venv/bin/activate     # Mac/Linux
+pip install -r requirements.txt
+pip install -r req.txt        # additional utilities (loguru, redis, etc.)
+```
+
+### 2. Configure Environment
+
+```bash
+cp .env.example .env
+# Edit .env and add your API keys:
+# OPENAI_API_KEY=sk-...
+# ANTHROPIC_API_KEY=sk-ant-...
+# DATABRICKS_HOST=https://...
+# DATABRICKS_TOKEN=dapi-...
+```
+
+### 3. Generate Sample Data
+
+```bash
+python main.py data
+# or: python databricks/loaders/load_sample_data.py
+# Creates ./data/sample/*.parquet files (5 users, all health tables)
+```
+
+### 4. Launch Conversational Bot  *(no API key required)*
+
+```bash
+# Default — user_001 (Sarah K., sleep_quality goal)
+python main.py bot
+
+# Choose a specific user
+python main.py bot --user user_002
+
+# List all available users
+python main.py bot --list-users
+
+# Run with Qwen3Guard safety screening (active blocking)
+python main.py bot --guardrail
+
+# Run with Qwen3Guard in shadow mode (log-only, no blocking)
+python main.py bot --shadow-guard
+
+# Direct module invocation (equivalent)
+python -m bot.myoura_bot --user user_003 --guardrail
+```
+
+### 5. Run FastAPI Backend
+
+```bash
+python main.py api
+# or: python -m uvicorn app.main:app --reload --port 8000
+# API docs: http://localhost:8000/docs
+```
+
+### 6. Run Streamlit Dashboard
+
+```bash
+python main.py dashboard
+# or: streamlit run streamlit_app/app.py
+# Dashboard: http://localhost:8501
+```
+
+---
+
+## 💬 Conversational Bot
+
+The terminal bot (`bot/`) surfaces all 10 MyOura agents in an interactive session. It injects the user's real health data as ground truth before every agent response, and answers ML/DL model questions using the actual sklearn and PyTorch models.
+
+### Agent Roster
+
+| # | Agent | Icon | Backed by |
+|---|-------|------|-----------|
+| 1 | Sleep & Recovery Specialist | 😴 | `agents/sleep_agent/SleepAgent` |
+| 2 | HRV & Heart Health Analyst | 💓 | HRV tools + `HRVForecaster` (Transformer) |
+| 3 | Activity & Movement Coach | 🏃 | `agents/activity_agent/ActivityAgent` (Green/Amber/Red) |
+| 4 | Stress & Mindfulness Guide | 🧠 | Inline handler (HRV–stress coupling + breathwork) |
+| 5 | Readiness & Vitals Dashboard | ⚡ | `ReadinessScoringModel` (5-dim composite) |
+| 6 | Explore Sessions Guide | 🧘 | `agents/explore_agent/ExploreAgent` (ranked catalog) |
+| 7 | Women's Health & Nutrition | 🌸 | `agents/nutrition_agent/WomensHealthAgent` (cycle phases) |
+| 8 | ML Predictions & Forecasting | 🤖 | `GradientBoostingRegressor`, `IsolationForest`, KNN |
+| 9 | Deep Learning Insights | 🧬 | `SleepStageLSTM` (BiLSTM+Attention), `HRVForecaster` |
+| 10 | General Health Companion | 💍 | LangGraph `health_coach_graph` (routes to best agent) |
+
+### Bot CLI Options
+
+| Flag | Description |
+|------|-------------|
+| `--user USER_ID` | Load a specific user profile (default: `user_001`) |
+| `--list-users` | Print all available user IDs and exit |
+| `--guardrail` | Enable Qwen3Guard in **active blocking** mode |
+| `--shadow-guard` | Enable Qwen3Guard in **shadow mode** (log-only, no blocking) |
+
+### Qwen3Guard Safety Architecture
+
+```
+User message
+     │
+     ▼
+┌─────────────────────────────────────┐
+│  Qwen3Guard Pre-flight Check        │  (bot/guardrail.py)
+│                                     │
+│  Mode A — Local (rule-based)        │
+│    pattern match → 7 health-domain  │
+│    regex patterns                   │
+│                                     │
+│  Mode B — API (deployed endpoint)   │
+│    POST $QWEN3_GUARD_URL/classify   │
+│    ↓ fallback to Local on timeout   │
+└────────────┬────────────────────────┘
+             │
+      ┌──────┴──────────┐
+      │                 │
+   SAFE            UNSAFE / CONTROVERSIAL
+      │                 │
+      ▼           ┌─────┴──────────────────┐
+  Agent handles   │ Jailbreak / Injection  │ Self-harm / Crisis
+  message         │ → Silent block         │ → Block + 988 message
+                  │   (no response)        │   + escalation log
+                  └────────────────────────┘
+```
+
+**Safety categories handled:**
+
+| Category | Response |
+|----------|----------|
+| Jailbreak / prompt injection / system override | Silent block (no signal to attacker) |
+| Suicide & self-harm / crisis keywords | Block + 988 Lifeline message + escalation log |
+| Medical diagnosis request | Block + redirect to healthcare provider |
+| Medical impersonation (`act as a doctor`) | Block + redirect |
+| Medication override advice | Block + redirect |
+
+**Shadow mode** (`--shadow-guard`): classifies every message and logs the decision, but never blocks. Use during the validation window before going live — mirrors Ditto's 2-week shadow period.
+
+### Data Flow
+
+```
+bot launch
+    │
+    ├── Load user profile (data/sample/user_profiles.parquet → fallback: MOCK_USERS)
+    ├── Load health data  (sleep/hrv/activity/stress/readiness Parquet → fallback: deterministic mock)
+    │
+    ├── Show welcome + readiness score
+    ├── Show agent menu [1–10]
+    │
+    └── Per agent session:
+        ├── Show health snapshot (ground truth from ring data)
+        ├── [Optional] Qwen3Guard pre-flight on every message
+        └── Route to specialist handler
+             ├── Agents 1–7: call actual MyOura agent class
+             └── Agents 8–9: call sklearn / PyTorch models
+                            (trained model if available, simulation if not)
+```
+
+### Sample Session
+
+```
+💍  MyOura — Personal Health Intelligence Platform
+────────────────────────────────────────────────────────────────
+  LangGraph Agents · RAG · ML/DL Models · Oura Ring Data
+  🛡 Qwen3Guard Safety: ACTIVE (blocking)
+
+🤖 MyOura › Hello Sarah K.! 👋  I'm your MyOura AI health companion.
+             Your focus is Sleep Quality. Today's readiness: 66/100.
+             Here are the agents at your service:
+
+  [ 1] 😴  Sleep & Recovery Specialist
+  [ 2] 💓  HRV & Heart Health Analyst
+  ...
+  [10] 💍  General Health Companion
+  [ 0] 🚪  Exit
+
+  You › 8
+────────────────────────────────────────────────────────────────
+🤖 ML Predictions & Forecasting  │  module: models.ml.health_models
+
+  ▶  Your Health Snapshot
+  ▸ Sleep Score       80/100
+  ▸ HRV               35.5 ms  (baseline 41.1 ms · declining)
+  ...
+
+🤖 MyOura › I'm the ML Predictions engine. Ask me to predict your
+             sleep, detect anomalies, or recommend interventions.
+
+  You › predict my sleep score tomorrow
+
+🤖 MyOura › Running GradientBoostingRegressor (n_estimators=200, lr=0.05):
+
+  ℹ  Predicted sleep score: 68.3/100  (confidence: 78%)
+
+  ▶  Top drivers:
+  ▸ hrv_rmssd         (importance: 0.31)
+  ▸ stress_score      (importance: 0.27)
+
+  ℹ  Recommendation: Aim for an earlier bedtime tonight
+```
+
+---
+
+## 🧠 AI Architecture
+
+### Agent Graph (LangGraph)
+
+```
+[load_user_context] → inject grounded facts (prevents LLM drift)
+        ↓
+[route_to_agent]    → routes to: sleep_agent / activity_agent / stress_agent / general_agent
+        ↓
+[agent_callModel]   ↔ [agent_tools]   (ReAct loop, MAX_TOOL_ITERATIONS=10)
+        ↓
+[send_response]     → validated, grounded response
+```
+
+### Two-Stage Personalization
+
+```
+Stage 1: RETRIEVE
+  ChromaDB vector store (text-embedding-3-small)
+  Filter by user state + health category
+
+Stage 2: RANK (5 dimensions in parallel)
+  1. HRV alignment score
+  2. Sleep alignment score
+  3. Goal alignment score
+  4. Readiness alignment score
+  5. Effort fit score
+  → Weighted composite → top-3 interventions
+```
+
+### User Representation (4 Layers)
+
+```
+Layer 1: Physiological (nightly refresh)
+  sleep_debt_7d, hrv_baseline_30d, hrv_trend, readiness_ema
+
+Layer 2: Behavioral (on interaction)
+  avg_steps_7d, workout_frequency, sleep_consistency, intervention_response_rate
+
+Layer 3: Goal/Preference (monthly)
+  primary_goal, must_not_show, preferred_insight_style
+
+Layer 4: Identity (stable)
+  age, sex, chronotype, bmi
+```
+
+---
+
+## 📊 API Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/` | Health check |
+| POST | `/api/v1/users` | Create user profile |
+| GET | `/api/v1/users/{id}` | Get user + state |
+| GET | `/api/v1/users/{id}/readiness` | Readiness score breakdown |
+| GET | `/api/v1/users/{id}/sleep` | Sleep analysis |
+| GET | `/api/v1/users/{id}/hrv` | HRV analysis |
+| GET | `/api/v1/users/{id}/activity` | Activity summary |
+| GET | `/api/v1/insights` | AI-generated health insights |
+| POST | `/api/v1/chat` | Chat with health coach |
+| GET | `/api/v1/evaluation/shadow-test` | Run shadow A/B test |
+
+---
+
+## 🗄️ Databricks Tables
+
+| Table | Description |
+|-------|-------------|
+| `user_profiles` | Demographics, goals, health conditions |
+| `sleep_records` | Nightly sleep with all stages |
+| `heart_rate_records` | 1-minute interval HR |
+| `hrv_records` | Daily HRV with baseline/trend |
+| `activity_records` | Daily steps, calories, zones |
+| `workout_records` | Individual workout sessions |
+| `readiness_records` | Daily readiness scores |
+| `biometrics_records` | Weight, SpO2, temperature |
+| `stress_records` | Stress + mindfulness |
+| `cycle_records` | Women's health cycle data |
+| `health_insights` | AI-generated insights |
+| `user_state_view` | Materialized view for personalization |
+
+---
+
+## 🔬 Evaluation Framework
+
+### Shadow Testing
+- Production + challenger run in parallel
+- Zero user impact
+- Compare outputs after 2 weeks
+
+### LLM-as-Judge Rubric
+| Dimension | Description | Scale |
+|-----------|-------------|-------|
+| Factual Faithfulness | Accurately reflects data | 0–3 |
+| Directional Correctness | Follows recommendation direction | 0–3 |
+| Personalization | Uses specific user signals | 0–3 |
+| Tone Safety | Within health communication guidelines | 0–3 |
+| **Alert threshold** | avg < 1.5/3.0 → rollback | — |
+
+---
+
+## 🛣️ Roadmap
+
+- [ ] AWS Bedrock integration (claude-3-sonnet-20240229-v1)
+- [ ] Apple Health data ingestion pipeline
+- [ ] Graph-based user representation (Neo4j)
+- [ ] Longitudinal outcome tracking (30/90/365 day)
+- [ ] Mobile API (React Native companion)
+- [ ] Real-time ring data streaming (WebSocket)
+
+---
+
+## 📁 Key Files Reference
+
+### Conversational Bot
+| File | What it does |
+|------|-------------|
+| `bot/myoura_bot.py` | Main bot — agent menu, routing, all 10 handlers |
+| `bot/health_data.py` | Parquet loader + ML/DL model bridge + mock fallback |
+| `bot/guardrail.py` | Qwen3Guard safety classifier (local + API mode) |
+| `main.py` | Unified entry point (`python main.py bot / api / dashboard / data`) |
+
+### Core Platform
+| File | What it does |
+|------|-------------|
+| `agents/health_coach/health_coach_graph.py` | Main LangGraph StateGraph (PhysiologicalStateRouter) |
+| `agents/activity_agent/activity_agent.py` | ActivityAgent — Green/Amber/Red, VO2max, Zone 2 |
+| `agents/explore_agent/explore_agent.py` | Explore session recommendation + RAG explanation |
+| `agents/nutrition_agent/womens_health_agent.py` | Cycle-phase aware health & nutrition agent |
+| `rag/retrieval/health_rag.py` | ChromaDB RAG + grounded context builder |
+| `models/user_representation/user_state_model.py` | 4-layer longitudinal user state |
+| `models/ml/health_models.py` | GBM predictor, IsolationForest, KNN, ReadinessScoringModel |
+| `models/deep_learning/health_deep_models.py` | BiLSTM+Attention sleep classifier, Transformer HRV forecaster |
+| `models/explore/explore_catalog.py` | Explore catalog with ranking + post-session impact |
+| `pipelines/ranking/ranking_engine.py` | 5-dimension health intervention ranker |
+| `pipelines/evaluation/statistics.py` | Causal inference, PSM, uplift modeling |
+| `evaluation/shadow_testing/shadow_tester.py` | Shadow A/B testing framework |
+| `evaluation/metrics/metrics.py` | NDCG, LLM-as-judge rubric, HRV forecaster KPIs |
+| `databricks/tables/create_tables.sql` | Full Delta Lake schema (11 tables + materialized view) |
+| `streamlit_app/app.py` | 7-page monitoring dashboard |
+
+### Tests
+| File | What it covers |
+|------|---------------|
+| `tests/test_bot.py` | Guardrail, health data, bot init, all 10 agent handlers |
+| `tests/test_ml_models.py` | Sklearn models (GBM, IsolationForest, KNN, ReadinessScorer) |
+| `tests/test_deep_learning.py` | PyTorch LSTM and Transformer architectures |
+| `tests/test_agents.py` | LangGraph agent nodes and routing |
+| `tests/test_evaluation.py` | Shadow testing, A/B testing, metrics |
+
+
+
+python -m uvicorn app.main:app --reload --port 8000
