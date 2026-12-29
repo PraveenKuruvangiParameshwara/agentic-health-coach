@@ -62,7 +62,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:8080", "http://localhost:8501", "http://127.0.0.1:8080"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -86,6 +86,9 @@ async def root():
 @app.get("/health", tags=["Health"])
 async def health_check():
     return {"status": "ok", "timestamp": "now"}
+
+from app.api.insights import router as insights_router  # noqa: E402
+app.include_router(insights_router)
 
 
 # ─────────────────────────────────────────────

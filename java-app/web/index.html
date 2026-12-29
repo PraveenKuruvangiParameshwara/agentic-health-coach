@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyOura — Java UI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>💍 MyOura <span class="tag">Java UI</span></h1>
+  <label>User <select id="user"></select></label>
+</header>
+<div id="banner" class="banner" hidden></div>
+<main>
+  <section id="cards" class="cards"></section>
+
+  <section class="panel">
+    <div class="row">
+      <h2>Trend</h2>
+      <select id="metric"></select>
+      <select id="days"><option>14</option><option selected>30</option><option>90</option></select>
+    </div>
+    <svg id="chart" viewBox="0 0 640 220" role="img" aria-label="Metric trend"></svg>
+    <div id="chartNote" class="muted"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Stress &amp; recovery assessment</h2>
+    <div id="stress"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Ask the knowledge base <span class="muted">(cited sources)</span></h2>
+    <form id="kbForm" class="row"><input id="kbQ" placeholder="e.g. how much sleep do adults need?" required minlength="2"><button>Search</button></form>
+    <div id="kbOut"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Chat with your coach <span class="muted">(needs an LLM key on the backend)</span></h2>
+    <div id="chatLog" class="chatlog"></div>
+    <form id="chatForm" class="row"><input id="chatQ" placeholder="Ask about sleep, HRV, activity, stress…" required><button>Send</button></form>
+  </section>
+</main>
+<footer class="muted">Wellness information only — not medical advice. Contact a clinician for health concerns.</footer>
+<script src="app.js"></script>
+</body>
+</html>

@@ -139,6 +139,19 @@ python main.py dashboard
 # Dashboard: http://localhost:8501
 ```
 
+### 7. Run the Java Web UI (alternative to Streamlit)
+
+Two independent front-ends: **Streamlit** (reads the Parquet data directly, needs only Python) and a **Java UI** (needs JDK 17+ and the FastAPI backend). Neither depends on the other.
+
+```bash
+python main.py java            # starts the API on :8000 if needed, then the Java UI on :8080
+# or manually, in two terminals:
+python main.py api             # backend
+java java-app/src/MyOuraServer.java     # or ./java-app/run.sh  -> http://localhost:8080
+```
+
+The Java server uses only the JDK (no Maven/Gradle/jars). It serves `java-app/web/` and proxies `/api/v1/**` to the backend (`MYOURA_API`, `MYOURA_PORT`, `MYOURA_HOST` override defaults). The page shows today's metrics, trend charts, a stress/recovery assessment, a cited knowledge-base search and chat (chat needs an LLM key).
+
 ---
 
 ## 💬 Conversational Bot

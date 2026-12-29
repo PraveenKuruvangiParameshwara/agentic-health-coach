@@ -1,0 +1,20 @@
+:root{--bg:#0f1420;--card:#171e2e;--ink:#e8ecf4;--mute:#8d98b0;--acc:#6ea8fe;--ok:#4cc38a;--warn:#f0b23c;--bad:#ef6b6b;--line:#27314a}
+@media (prefers-color-scheme:light){:root{--bg:#f4f6fb;--card:#fff;--ink:#16202f;--mute:#5d6a82;--line:#dde3ef;--acc:#2f6fe0}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 10px}.tag{font-size:12px;background:var(--acc);color:#fff;border-radius:10px;padding:2px 8px;margin-left:6px}
+main{max-width:960px;margin:0 auto;padding:20px;display:grid;gap:16px}footer{text-align:center;padding:20px;font-size:12px}
+.muted{color:var(--mute);font-size:13px;font-weight:400}
+.banner{background:var(--bad);color:#fff;padding:10px 24px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card .v{font-size:26px;font-weight:600}.card .l{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.row h2{margin:0;margin-right:auto}
+input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+input{flex:1;min-width:200px}button{background:var(--acc);color:#fff;border:0;cursor:pointer}button:disabled{opacity:.5}
+svg{width:100%;height:auto}.hit{border-top:1px solid var(--line);padding:10px 0}.hit small{color:var(--mute);display:block}
+.chatlog{max-height:260px;overflow:auto;margin-bottom:8px}.msg{padding:6px 10px;border-radius:10px;margin:4px 0;max-width:85%;white-space:pre-wrap}
+.msg.u{background:var(--acc);color:#fff;margin-left:auto}.msg.a{background:var(--bg);border:1px solid var(--line)}
+.lvl{display:inline-block;padding:2px 10px;border-radius:10px;color:#fff;font-weight:600}
+.lvl.low{background:var(--ok)}.lvl.moderate{background:var(--warn)}.lvl.high{background:var(--bad)}

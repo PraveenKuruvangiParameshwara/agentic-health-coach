@@ -27,3 +27,10 @@ wheels/
 data/chroma_db/
 data/faiss_index/
 *.sqlite3
+
+# Java
+java-app/target/
+*.class
+
+# Runtime user state
+data/user_state/

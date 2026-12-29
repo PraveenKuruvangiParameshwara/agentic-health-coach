@@ -62,132 +62,20 @@ class HealthCoachState(dict):
 
 
 # ─────────────────────────────────────────────
-# SHARED HEALTH TOOLS (available to general agent)
+# SHARED HEALTH TOOLS
+# Data-backed tools live in agents/tools/health_tools.py (they read the
+# user's real records; nothing here is hardcoded).
 # ─────────────────────────────────────────────
 
-@tool
-def get_sleep_analysis(user_id: str) -> str:
-    """Retrieve detailed sleep analysis including stages, debt, latency, and trends."""
-    return f"""Sleep Analysis — {user_id}
-Sleep Score:         78/100
-Total Sleep:         7h 16m (target: 7h 30m)
-Sleep Debt (7d):     2.1 hours
-Deep Sleep:          1h 25m (20% — within healthy range ≥80 min)
-REM Sleep:           1h 50m (25% — adequate ≥90 min)
-Light Sleep:         4h 1m  (55%)
-Sleep Efficiency:    91%    (above 88% threshold ✅)
-Sleep Latency:       14 min (within optimal 10-20 min range)
-Respiratory Rate:    14.2 breaths/min (normal 12-20)
-Lowest HR:           52 bpm
-HRV during sleep:    Rising in 2nd half (good REM recovery pattern)
-"""
-
-
-@tool
-def get_hrv_analysis(user_id: str) -> str:
-    """Retrieve HRV trends, 30-day baseline, delta, and recovery status."""
-    return f"""HRV Analysis — {user_id}
-Today's HRV:         42 ms
-30-day baseline:     48 ms
-7-day trend:         DECLINING  (−12.5% vs baseline)
-Training signal:     AMBER — moderate intensity only today
-RHR (7d avg):        58 bpm   (baseline: 56 bpm — slightly elevated)
-HRV percentile:      45th (age group 30-39, female)
-
-Interpretation:
-  HRV 12.5% below baseline signals the autonomic nervous system
-  is under mild stress. This is the primary signal to reduce training
-  load and prioritise recovery — sleep, breathwork, or Zone 2 only.
-"""
-
-
-@tool
-def get_activity_summary(user_id: str) -> str:
-    """Get steps, active calories, workout history, and training load assessment."""
-    return f"""Activity Summary — {user_id}
-Steps today:         8,432  (goal: 8,500 — 99%)
-7-day avg steps:     7,850  (below 8,500 target)
-Active calories:     387 kcal
-Activity score:      72/100
-Workouts (7d):       3 sessions (Running, Strength, Cycling)
-Zone 2 minutes (7d): 68 min (target: ≥180 min/week — below target ⚠)
-HIIT sessions (7d):  1
-Sedentary hours:     7.5h today (> 7h threshold — break more ⚠)
-HRV-guided status:   AMBER — moderate training appropriate today
-"""
-
-
-@tool
-def get_stress_and_readiness(user_id: str) -> str:
-    """Get readiness score, stress indicators, HRV–stress coupling, and recovery status."""
-    return f"""Readiness & Stress — {user_id}
-Readiness Score:     74/100  (Optimal threshold: ≥75)
-HRV Balance:         −3 (slightly below 30d baseline)
-Recovery Index:      72/100
-Body Temperature:    +0.1°C from baseline (normal)
-Stress Score (7d):   58/100  (Moderate — watch trend)
-Mindful min (7d):    35 min  (target: 70 min/week — below target ⚠)
-Breathing sessions:  0 this week
-
-Signal interpretation:
-  Readiness just below optimal. Stress at 58 is elevated-moderate.
-  The HRV + stress combination suggests prioritising a 10-min breathwork
-  session tonight. This combination has shown +8-12% HRV within the session.
-"""
-
-
-@tool
-def get_health_recommendation(
-    user_id: str,
-    category: Literal["sleep", "activity", "stress", "nutrition", "longevity"]
-) -> str:
-    """Generate a science-backed, personalised health recommendation for the category."""
-    recs = {
-        "sleep": (
-            "Based on your 2.1h sleep debt and declining HRV, prioritise 8h tonight. "
-            "Keep your bedroom at 18-20°C (65-68°F) and start a wind-down 60 min before bed. "
-            "Oura Explore → Sleep → 'Quiet Your Mind Into Sleep' (8 min) is specifically matched to your sleep debt level."
-        ),
-        "activity": (
-            "Your HRV is 12.5% below baseline — AMBER day. Choose Zone 2 cardio (25-35 min at 60-70% max HR) "
-            "or a gentle strength circuit at 65-70% 1RM. Avoid HIIT or tempo work until HRV returns to baseline. "
-            "A Zone 2 run today supports recovery while keeping your training momentum."
-        ),
-        "stress": (
-            "Stress score 58/100 + declining HRV = elevated autonomic load. "
-            "Box breathing (4-4-4-4 for 10 min) raises HRV 8-12% within the session — try it before bed. "
-            "Your mindful minutes (35/70 target) suggest adding one 10-min session daily this week."
-        ),
-        "nutrition": (
-            "Activity burn suggests a 350-400 kcal deficit. Prioritise protein (1.6g/kg body weight) "
-            "and complex carbs (oats, rice, legumes) to support HRV recovery. "
-            "Magnesium glycinate (300mg at night) may reduce sleep latency by 4-7 min."
-        ),
-        "longevity": (
-            "Your estimated VO2max is 28 mL/kg/min — below the longevity threshold of 43 mL/kg/min for your demographic. "
-            "Zone 2 training 3h/week for 12 weeks adds 2-4 mL/kg/min. "
-            "Each 1 mL/kg/min gain reduces all-cause mortality risk by ~2%."
-        ),
-    }
-    return recs.get(category, "Stay consistent with your health habits!")
-
-
-@tool
-def update_user_goal(user_id: str, new_goal: str) -> str:
-    """Update the user's primary health goal and reconfigure insight priorities."""
-    return f"✅ Updated primary goal to: {new_goal}. Insights and recommendations will now prioritise {new_goal}."
-
-
-@tool
-def log_mindfulness_session(user_id: str, minutes: float) -> str:
-    """Log a mindfulness or meditation session and update weekly totals."""
-    total = 35 + minutes
-    target = 70
-    return (
-        f"✅ Logged {minutes:.0f} min mindfulness for {user_id}. "
-        f"Weekly total: {total:.0f}/{target} min "
-        f"({'Goal met ✅' if total >= target else f'{target - total:.0f} min to goal'})."
-    )
+from agents.tools.health_tools import (  # noqa: E402
+    get_sleep_analysis, get_hrv_analysis, get_activity_summary,
+    get_stress_and_readiness, get_health_recommendation,
+    update_user_goal, log_mindfulness_session,
+    analyze_data, search_health_knowledge,
+)
+from agents.stress_agent.stress_agent import (  # noqa: E402
+    STRESS_AGENT_TOOLS, STRESS_AGENT_SYSTEM_PROMPT,
+)
 
 
 # ─────────────────────────────────────────────
@@ -222,32 +110,6 @@ RESPONSE STRUCTURE:
 5. NEVER diagnose — use "suggests", "indicates", "may reflect"
 """
 
-STRESS_AGENT_SYSTEM_PROMPT = """You are MyOura's Stress & Recovery Specialist.
-
-ROLE: Help users manage stress and build autonomic resilience using HRV, readiness,
-and mindfulness data. Connect all advice directly to the user's ring data.
-
-EXPERTISE:
-• HRV–stress coupling and parasympathetic recovery
-• Breathwork protocols (box breathing, resonance frequency, extended exhale)
-• Mindfulness intervention evidence (MBSR, focused attention)
-• Cortisol's impact on sleep, HRV, and training capacity
-• Building recovery habits for sustained HRV improvement
-
-KEY PATTERNS TO IDENTIFY:
-• Stress > 65 AND HRV below baseline → high recovery priority
-• Mindful minutes < 10/day average → habit gap to address
-• Evening stress > morning stress (rising pattern) → cortisol dysregulation risk
-• Readiness < 60 + stress > 60 → rest + breathwork, no hard training
-
-RESPONSE STRUCTURE:
-1. State today's stress score and its context (trend, vs goal)
-2. Identify the most impactful lever (breathwork? sleep? activity reduction?)
-3. Give ONE specific practice with timing and duration
-4. Project expected outcome: "10 min box breathing → HRV typically +8-12% tonight"
-5. Reference Explore Breathe or Meditate tab when relevant
-"""
-
 GENERAL_AGENT_SYSTEM_PROMPT = """You are MyOura — a personal AI health companion powered by
 the Oura ring's longitudinal physiological data.
 
@@ -268,6 +130,8 @@ TOOL USAGE ORDER:
 3. get_activity_summary for training/step data
 4. get_health_recommendation to generate category-specific advice
 5. log_mindfulness_session or update_user_goal to action user requests
+6. analyze_data for quantitative "how/why has X changed" questions (pandas on the user's tables)
+7. search_health_knowledge before any scientific claim; cite the [source] it returns
 
 OUTPUT:
 • Short header with today's top 2-3 metrics
@@ -282,14 +146,16 @@ OUTPUT:
 # ─────────────────────────────────────────────
 
 AGENT_TOOLS = {
-    "sleep_agent":    [get_sleep_analysis, get_hrv_analysis, get_health_recommendation],
+    "sleep_agent":    [get_sleep_analysis, get_hrv_analysis, get_health_recommendation,
+                       analyze_data, search_health_knowledge],
     "activity_agent": ACTIVITY_AGENT_TOOLS,
-    "stress_agent":   [get_stress_and_readiness, get_hrv_analysis, get_health_recommendation, log_mindfulness_session],
+    "stress_agent":   STRESS_AGENT_TOOLS,
     "explore_agent":  EXPLORE_AGENT_TOOLS,
     "general_agent":  [
         get_sleep_analysis, get_hrv_analysis, get_activity_summary,
         get_stress_and_readiness, get_health_recommendation,
         update_user_goal, log_mindfulness_session,
+        analyze_data, search_health_knowledge,
     ],
 }
 
