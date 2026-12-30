@@ -8,7 +8,10 @@
 
 ```
 agentic-health-coach/
-├── main.py                       # Unified entry point (bot / api / dashboard / data)
+├── main.py                       # Unified entry point (bot / api / dashboard / java / data)
+├── CLAUDE.md                     # Project guide for Claude Code (conventions, commands, rules)
+├── CHANGELOG.md                  # Running log of every notable change
+├── java-app/                     # Java web UI (JDK-only server + static dashboard)
 │
 ├── bot/                          # ★ Conversational Bot (terminal UI, 10 agents)
 │   ├── myoura_bot.py             # Orchestrator — agent menu, routing, all handlers
@@ -17,6 +20,7 @@ agentic-health-coach/
 │
 ├── app/                          # FastAPI backend
 │   ├── main.py                   # API entry point (all routes)
+│   ├── api/insights.py           # Data-backed routes: users, summary, timeseries, knowledge search
 │   └── schemas/health_schemas.py # All Pydantic data models
 │
 ├── agents/                       # LangGraph multi-agent system
@@ -24,14 +28,16 @@ agentic-health-coach/
 │   │   └── health_coach_graph.py # Main LangGraph StateGraph (PhysiologicalStateRouter)
 │   ├── sleep_agent/              # Specialized sleep analysis agent
 │   ├── activity_agent/           # Activity & movement agent (Green/Amber/Red)
-│   ├── stress_agent/             # Stress & recovery agent
+│   ├── stress_agent/             # Stress & recovery agent (data-driven assessment + tools)
+│   ├── tools/                    # Data-backed tools: data_store, health_tools, pandas sandbox
 │   ├── explore_agent/            # Oura Explore session recommendation agent
 │   └── nutrition_agent/          # Women's health + nutrition agent
 │
 ├── rag/                          # Retrieval-Augmented Generation
 │   ├── retrieval/health_rag.py   # ChromaDB vector store + RAG engine
 │   ├── prompts/health_prompts.py # All prompt templates
-│   └── knowledge_base/           # Health science documents
+│   ├── knowledge/                # Cited knowledge base (docs/*.md + TF-IDF search, no API key)
+│   └── knowledge_base/           # (placeholder)
 │
 ├── models/                       # ML & Deep Learning
 │   ├── user_representation/      # Longitudinal user state model (4 layers)
@@ -70,6 +76,19 @@ agentic-health-coach/
 
 ---
 
+## 📋 Prerequisites
+
+| Need | Version | Required for |
+|------|---------|--------------|
+| Python | 3.11+ (see `.python-version`) | everything |
+| JDK | 17+ (Temurin 21 recommended) | Java UI only |
+| OpenAI key | — | LLM chat and the LangGraph agents (optional) |
+| Databricks | — | production data layer only (optional; sample Parquet is used by default) |
+
+**Works with no API key:** the terminal bot, the Streamlit dashboard, the Java UI (metrics, charts, stress assessment, knowledge search), the data tools, the sandbox and all tests. **Needs a key:** `/api/v1/chat` and the LangGraph agents' LLM calls.
+
+---
+
 ## 🚀 Quick Start
 
 ### 1. Clone and Setup
@@ -82,10 +101,13 @@ pip install -r requirements.txt
 pip install -r req.txt        # additional utilities (loguru, redis, etc.)
 ```
 
+> Prefer `uv`? `uv sync` uses `pyproject.toml` / `uv.lock`; run commands with `uv run ...`.
+
 ### 2. Configure Environment
 
 ```bash
 cp .env.example .env
+# .env is git-ignored. NEVER commit it or put real values in .env.example.
 # Edit .env and add your API keys:
 # OPENAI_API_KEY=sk-...
 # ANTHROPIC_API_KEY=sk-ant-...
@@ -348,7 +370,11 @@ Layer 4: Identity (stable)
 | GET | `/api/v1/users/{id}/hrv` | HRV analysis |
 | GET | `/api/v1/users/{id}/activity` | Activity summary |
 | GET | `/api/v1/insights` | AI-generated health insights |
-| POST | `/api/v1/chat` | Chat with health coach |
+| POST | `/api/v1/chat` | Chat with health coach (needs LLM key) |
+| GET | `/api/v1/users` | List users and primary goals |
+| GET | `/api/v1/users/{id}/summary` | Latest metrics + stress assessment (real data) |
+| GET | `/api/v1/users/{id}/timeseries?metric=&days=` | Metric history; metrics: sleep_score, hours_asleep, hrv, resting_hr, readiness, steps, activity_score, stress, mindful_minutes |
+| GET | `/api/v1/knowledge/search?q=` | Cited knowledge-base passages |
 | GET | `/api/v1/evaluation/shadow-test` | Run shadow A/B test |
 
 ---
@@ -392,6 +418,24 @@ Layer 4: Identity (stable)
 
 ## 🛣️ Roadmap
 
+**Done**
+- [x] Data-backed agent tools (no hardcoded outputs); see CHANGELOG
+- [x] Sandboxed pandas "data scientist" tool (`analyze_data`)
+- [x] Cited knowledge base + `search_health_knowledge` tool
+- [x] Stress agent implemented
+- [x] Java web UI alongside Streamlit
+
+**Next**
+- [ ] Memory: LangGraph checkpointer + long-term store (goals, preferences, what worked)
+- [ ] Proactive scheduled check-ins (HRV drop, sleep debt)
+- [ ] Verifier node: check every number in an answer against tool output
+- [ ] Model-based safety classifier + clinician escalation rules
+- [ ] SHARP-style eval suite (safety, helpfulness, accuracy, relevance, personalization) in CI
+- [ ] Auth + per-user scoping on the API; PII redaction in logs
+- [ ] Upgrade dependencies (LangGraph, Claude 5 models); drop TensorFlow
+- [ ] GitHub Actions: tests, lint, secret scan
+
+**Later**
 - [ ] AWS Bedrock integration (claude-3-sonnet-20240229-v1)
 - [ ] Apple Health data ingestion pipeline
 - [ ] Graph-based user representation (Neo4j)
@@ -418,6 +462,14 @@ Layer 4: Identity (stable)
 | `agents/activity_agent/activity_agent.py` | ActivityAgent — Green/Amber/Red, VO2max, Zone 2 |
 | `agents/explore_agent/explore_agent.py` | Explore session recommendation + RAG explanation |
 | `agents/nutrition_agent/womens_health_agent.py` | Cycle-phase aware health & nutrition agent |
+| `agents/tools/data_store.py` | Per-user Parquet access (never returns another user's rows) |
+| `agents/tools/health_tools.py` | Data-backed LangGraph tools (sleep, HRV, activity, stress, recommendation, goal, mindfulness, `analyze_data`, `search_health_knowledge`) |
+| `agents/tools/sandbox.py` | Restricted pandas sandbox: AST check, subprocess, CPU/memory/time limits |
+| `agents/stress_agent/stress_agent.py` | Stress agent: tools, prompt, deterministic assessment |
+| `rag/knowledge/kb.py` + `rag/knowledge/docs/*.md` | Cited knowledge base (TF-IDF search) |
+| `app/api/insights.py` | Insight routes used by the Java UI |
+| `java-app/src/MyOuraServer.java` | JDK-only Java UI server: static files + `/api/v1` proxy |
+| `java-app/web/` | Java UI front-end (HTML/CSS/JS, no CDN) |
 | `rag/retrieval/health_rag.py` | ChromaDB RAG + grounded context builder |
 | `models/user_representation/user_state_model.py` | 4-layer longitudinal user state |
 | `models/ml/health_models.py` | GBM predictor, IsolationForest, KNN, ReadinessScoringModel |
@@ -433,6 +485,7 @@ Layer 4: Identity (stable)
 ### Tests
 | File | What it covers |
 |------|---------------|
+| `tests/test_agent_tools.py` | Data tools, sandbox escapes, knowledge base, stress agent, insight API |
 | `tests/test_bot.py` | Guardrail, health data, bot init, all 10 agent handlers |
 | `tests/test_ml_models.py` | Sklearn models (GBM, IsolationForest, KNN, ReadinessScorer) |
 | `tests/test_deep_learning.py` | PyTorch LSTM and Transformer architectures |
@@ -442,3 +495,62 @@ Layer 4: Identity (stable)
 
 
 python -m uvicorn app.main:app --reload --port 8000
+
+---
+
+## 🧪 Testing
+
+```bash
+pip install pytest            # or: uv pip install pytest
+python -m pytest tests -q     # full suite (385 tests, ~30 s, no API key needed)
+python -m pytest tests/test_agent_tools.py -q    # tools / sandbox / KB / insight API
+```
+
+Add tests with every behaviour change. Tests must not call external services or write into `data/` (monkeypatch paths to `tmp_path`).
+
+---
+
+## ➕ Extending the System
+
+**Add an agent tool.** Write it in `agents/tools/health_tools.py` with `@tool`. Read data only through `agents/tools/data_store.py` (it takes `user_id`), return text the LLM can quote, and handle `UnknownUserError`. Add it to `DATA_TOOLS` and to the right list in `AGENT_TOOLS` (`health_coach_graph.py`), then add a test.
+
+**Add knowledge.** Append an entry to a file in `rag/knowledge/docs/`: lines `id:`, `category:`, `source:` (a real, checkable citation), then the paraphrased text; separate entries with `---`. Every entry needs a source (a test enforces this). Health claims need clinician review before production.
+
+**Add an API route.** Put it in `app/api/`, include the router in `app/main.py`, and test it with `TestClient`. The Java UI proxies anything under `/api/v1/`.
+
+**Add a Java UI feature.** Edit `java-app/web/app.js`. Write DOM text with `textContent` / `el()`, never `innerHTML`. No restart is needed; the server reads files on each request.
+
+---
+
+## 🛠️ Troubleshooting
+
+| Symptom | Fix |
+|---------|-----|
+| Java UI shows "backend unreachable" (502) | Start the API: `python main.py api` (or use `python main.py java`) |
+| `Java 17+ not found` | Install a JDK; check `java -version` |
+| Port 8000/8080 in use | `lsof -i :8000`; stop the old process, or set `MYOURA_PORT` / run uvicorn elsewhere and set `MYOURA_API` |
+| Chat returns a generic greeting | No `OPENAI_API_KEY` in `.env`, or the LLM call failed; check the API log |
+| `No data found for user` | Run `python main.py data` to generate `data/sample/*.parquet`; user IDs are `user_001` to `user_005` |
+| `analyze_data` says "Rejected" | The sandbox blocks imports, file access and dunder attributes by design; use only `pd`, `np` and the five tables |
+| RAG can't find documents | `data/chroma_db/` is git-ignored and rebuilt on first use (needs an OpenAI key). The offline knowledge base needs no setup |
+
+---
+
+## 🔐 Security & Privacy Notes
+
+- Secrets live only in `.env` (git-ignored). `.env.example` holds placeholders only. Rotate any key that was ever shared.
+- Tools are scoped by `user_id`, but the API has **no authentication** yet (see roadmap). Do not expose it publicly.
+- The sandbox is defence in depth, not a security boundary. Containerise it before untrusted use.
+- Outputs are wellness information, not medical advice. Red-flag symptoms must route to a clinician.
+
+---
+
+## 📝 Keeping Track of Changes
+
+| File | Purpose | Update when |
+|------|---------|-------------|
+| `CHANGELOG.md` | What changed and why, newest first | Every notable commit |
+| `CLAUDE.md` | Conventions, commands and guardrails Claude Code reads each session | Structure, commands or rules change |
+| `.claude/skills/update-tracker/SKILL.md` | The `/update-tracker` skill: updates CHANGELOG, README and CLAUDE.md before you commit | Rarely |
+
+Workflow: make the change, run the tests, run `/update-tracker` in Claude Code (or edit the three files by hand), then commit.
